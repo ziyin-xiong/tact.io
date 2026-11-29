@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TACT favicon">
   <defs>
     <linearGradient id="bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#9a7de6"/>
-      <stop offset="1" stop-color="#3f6fdc"/>
+      <stop offset="0" stop-color="#a796e6"/>
+      <stop offset="1" stop-color="#38bdf8"/>
     </linearGradient>
   </defs>
 
@@ -11,6 +11,6 @@
   <!-- Slanted "T", echoing the TACT wordmark -->
   <path d="M15 14H52L49 23H38L31 52H21L28 23H12Z" fill="#ffffff"/>
   <!-- Touch ripples on the crossbar -->
-  <path d="M17 17.5C22 15.5 26 19.5 31 17.5S40 15.5 46 17.5" fill="none" stroke="#9a7de6" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M16 20.5C21 18.5 25 22.5 30 20.5S39 18.5 45 20.5" fill="none" stroke="#9a7de6" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M17 17.5C22 15.5 26 19.5 31 17.5S40 15.5 46 17.5" fill="none" stroke="#8c78d8" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M16 20.5C21 18.5 25 22.5 30 20.5S39 18.5 45 20.5" fill="none" stroke="#8c78d8" stroke-width="1.6" stroke-linecap="round"/>
 </svg>
