@@ -1,0 +1,44 @@
+---
+# This title is used for the browser tab and the link-preview card (see the
+# "description" and "thumbnail" keys below). The title displayed at the top of
+# the page is set separately, on the <Header> component in the body.
+title: "TACT: Learning Proprioceptive Dexterity from Tactile Teachers"
+
+# The color theme of the page. Defaults to "device" (the preference set in the user's brower or operating system). Setting this to "light" or "dark" will override the user's preference.
+theme: light
+
+# This is the icon that appears in the user's browser tab. To customize, change the favicon.svg file in /public/.
+favicon: favicon.svg
+
+# Optional link-preview metadata. Add a `thumbnail:` (a 1200x630 PNG in /public/) once a teaser image is ready.
+description: TACT trains dexterous-hand teachers with simulated whole-hand touch, then transfers their skill to policies that need only joint sensing at deployment.
+---
+
+import Header from "./components/Header.astro";
+import HighlightedSection from "./components/HighlightedSection.astro";
+
+<div id="top" class="scroll-mt-24"></div>
+
+{/* TODO: the CVPR submission is anonymous, so only the first author is listed. Add co-authors and affiliations here. */}
+<Header
+  title="TACT: Learning Proprioceptive Dexterity from Tactile Teachers"
+  authors={[
+    { name: "Ziyin Xiong", notes: ["1"],
+      url: "https://ziyin-xiong.github.io/" },
+  ]}
+  notes={[
+    { symbol: "1", text: "Carnegie Mellon University" },
+  ]}
+/>
+
+<div id="abstract" class="scroll-mt-24"></div>
+
+<HighlightedSection>
+
+## Abstract
+
+Human hands continue manipulating objects after gaze shifts elsewhere, using complementary but overlapping tactile and proprioceptive feedback. Dense whole-hand tactile sensing, however, adds hardware complexity and cost. We study when touch improves control beyond proprioception and how simulated touch can teach proprioception-only policies. On *TouchDexBench*, our ten-category simulation benchmark, policies trained with touch outperform proprioception-only policies by margins that vary across interactions and signal formats. To transfer these benefits, we introduce **Tactile-Assisted Control Transfer (TACT)**, which trains teachers with simulated whole-hand touch through reinforcement learning (RL), distills their behavior into proprioception-only students, and refines the students with RL. TACT outperforms direct proprioceptive RL on all eight transfer tasks and object-state transfer on six, although object-state teachers match or exceed tactile teachers on every task. On Peg Insertion, success reaches 86.9%, versus 55.3% for direct RL and 72.3% for object-state transfer with matched refinement.
+
+These advantages emerge during distillation and persist after RL refinement. Held-out action-prediction experiments link improved transfer to teacher actions that are more predictable from proprioceptive histories, supporting compatibility with student observations as an explanation. Simulated touch thus enables **stronger dexterous control in contact-rich tasks, with only joint sensing required at deployment**.
+
+</HighlightedSection>
