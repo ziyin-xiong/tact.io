@@ -4,7 +4,8 @@
 # the page is set separately, on the <Header> component in the body.
 title: "TACT: Learning Proprioceptive Dexterity from Tactile Teachers"
 
-# The color theme of the page. Defaults to "device" (the preference set in the user's brower or operating system). Setting this to "light" or "dark" will override the user's preference.
+# The starting color theme. Visitors can switch between day and night with the
+# moon/sun button in the top bar; their choice is remembered.
 theme: light
 
 # This is the icon that appears in the user's browser tab. To customize, change the favicon.svg file in /public/.
@@ -16,11 +17,44 @@ description: TACT trains dexterous-hand teachers with simulated whole-hand touch
 
 import Header from "./components/Header.astro";
 import HighlightedSection from "./components/HighlightedSection.astro";
+import SectionOutline from "./components/SectionOutline.astro";
+import PaperSummary from "./components/PaperSummary.astro";
+
+{/*
+  More components from the GeomVLA template, ready to use when content is added:
+  import Figure from "./components/Figure.astro";
+  import Picture from "./components/Picture.astro";
+  import Video from "./components/Video.astro";
+  import Wide from "./components/Wide.astro";
+  import TwoColumns from "./components/TwoColumns.astro";
+  import Carousel from "./components/Carousel.astro";
+  import CarouselSlide from "./components/CarouselSlide.astro";
+  import YouTubeVideo from "./components/YouTubeVideo.astro";
+  import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/starwind/tabs";
+  import { Comparison } from "./components/Comparison.tsx";
+*/}
+
+import tactLogo from "./assets/logo.png";
 
 <div id="top" class="scroll-mt-24"></div>
 
+<SectionOutline
+  logo={tactLogo}
+  summary="Simulated touch teaches proprioception-only dexterous policies."
+  actions={[
+    { label: "Abstract", href: "#abstract" },
+    { label: "BibTeX", href: "#bibtex" },
+  ]}
+  links={[
+    { label: "Overview", href: "#overview" },
+    { label: "Abstract", href: "#abstract" },
+    { label: "BibTeX", href: "#bibtex" },
+  ]}
+/>
+
 <Header
   title="TACT: Learning Proprioceptive Dexterity from Tactile Teachers"
+  subtitle="Teach with simulated whole-hand touch. Deploy with joint sensing alone."
   authors={[
     { name: "Ziyin Xiong", notes: ["1"],
       url: "https://ziyin-xiong.github.io/" },
@@ -36,6 +70,32 @@ import HighlightedSection from "./components/HighlightedSection.astro";
     { symbol: "1", text: "Carnegie Mellon University" },
     { symbol: "2", text: "Genesis AI" },
   ]}
+  links={[
+    // Add a `url` to each button when it is ready; until then it shows as "soon".
+    { name: "Paper", icon: "ri:file-pdf-2-line" },
+    { name: "Code", icon: "ri:github-line" },
+    { name: "arXiv", icon: "academicons:arxiv" },
+    { name: "Video", icon: "ri:video-line" },
+  ]}
+/>
+
+<div id="overview" class="scroll-mt-24"></div>
+
+<PaperSummary
+  items={[
+    {
+      label: "Problem",
+      text: "Touch helps dexterous hands control contact, but dense whole-hand tactile sensing adds hardware complexity and cost. Can touch that exists only in simulation still teach policies that sense joints alone?",
+    },
+    {
+      label: "Method",
+      text: "TACT trains teachers with simulated whole-hand touch through reinforcement learning, distills them into proprioception-only students, and refines the students with RL.",
+    },
+    {
+      label: "Result",
+      text: "TACT beats direct proprioceptive RL on all eight transfer tasks and object-state transfer on six. On Peg Insertion it reaches 86.9% success, versus 55.3% for direct RL and 72.3% for object-state transfer.",
+    },
+  ]}
 />
 
 <div id="abstract" class="scroll-mt-24"></div>
@@ -49,3 +109,18 @@ Human hands continue manipulating objects after gaze shifts elsewhere, using com
 These advantages emerge during distillation and persist after RL refinement. Held-out action-prediction experiments link improved transfer to teacher actions that are more predictable from proprioceptive histories, supporting compatibility with student observations as an explanation. Simulated touch thus enables **stronger dexterous control in contact-rich tasks, with only joint sensing required at deployment**.
 
 </HighlightedSection>
+
+<div id="bibtex" class="scroll-mt-24"></div>
+
+## BibTeX
+
+If you find this work useful, please consider citing our paper:
+
+```bibtex wrap
+@misc{xiong2026tact,
+  title  = {{TACT}: Learning Proprioceptive Dexterity from Tactile Teachers},
+  author = {Xiong, Ziyin and Yamazaki, Kashu and Chung, Trinity and Awale, Vinit and
+            Luo, Zhaofeng and Nayebi, Aran and Fragkiadaki, Katerina},
+  year   = {2026}
+}
+```

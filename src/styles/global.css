@@ -38,19 +38,41 @@ html {
   );
   --actual-text-width: calc(100cqw - 2 * var(--actual-inline-margin));
 
-  /* TACT palette: sky blue base, lavender accents. */
-  --tact-sky-wash: #f5faff; /* page background */
-  --tact-sky-band: #e6f3fc; /* highlighted sections */
-  --tact-sky-line: #cfe6f7; /* borders */
-  --tact-sky-ink: #0369a1; /* links (5.3:1 on band) */
-  --tact-sky-ink-hover: #0c4a6e;
-  --tact-lavender: #8c78d8; /* section titles (large text, >=3:1) */
-  --tact-lavender-ink: #6a55bf; /* bold emphasis (5.1:1 on band) */
-  --tact-lavender-soft: #e4dcfa; /* text selection */
+  /* TACT palette. Day: sky blue base, lavender accents.
+     Night (see :root[data-theme="dark"] below): navy base, bright blue emphasis. */
+  --tact-page: #f5faff; /* page background */
+  --tact-band: #e6f3fc; /* highlighted sections */
+  --tact-card: #ffffff; /* summary cards */
+  --tact-line: #cfe6f7; /* borders */
+  --tact-nav: rgb(245 250 255 / 0.9); /* sticky top bar */
+  --tact-code-bg: #e8f1f9;
+  --tact-link: #0369a1; /* links, active nav (5.3:1 on band) */
+  --tact-link-hover: #0c4a6e;
+  --tact-heading: #8c78d8; /* lavender section titles (large text, >=3:1) */
+  --tact-emph: #6a55bf; /* lavender bold emphasis (5.1:1 on band) */
+  --tact-brand-from: #8c78d8; /* "TACT" in the title: lavender -> sky */
+  --tact-brand-to: #0284c7;
+  --tact-selection: #e4dcfa;
+}
+
+:root[data-theme="dark"] {
+  --tact-page: #0b1120;
+  --tact-band: #111a2e;
+  --tact-card: #131d33;
+  --tact-line: rgb(125 211 252 / 0.16);
+  --tact-nav: rgb(11 17 32 / 0.88);
+  --tact-code-bg: #16213a;
+  --tact-link: #7dd3fc;
+  --tact-link-hover: #bae6fd;
+  --tact-heading: #c4b5fd; /* soft lavender titles */
+  --tact-emph: #38bdf8; /* bright blue highlighted words (7.9:1 on band) */
+  --tact-brand-from: #c4b5fd;
+  --tact-brand-to: #38bdf8;
+  --tact-selection: rgb(140 120 216 / 0.45);
 }
 
 ::selection {
-  background: var(--tact-lavender-soft);
+  background: var(--tact-selection);
 }
 
 main {
@@ -118,19 +140,19 @@ main .katex-display {
 }
 
 :root {
-  --background: var(--tact-sky-wash);
+  --background: var(--tact-page);
   --foreground: var(--color-zinc-950);
-  --card: var(--color-white);
+  --card: var(--tact-card);
   --card-foreground: var(--color-zinc-950);
   --popover: var(--color-white);
   --popover-foreground: var(--color-zinc-950);
-  --primary: var(--tact-sky-ink);
+  --primary: var(--tact-link);
   --primary-foreground: var(--color-zinc-50);
   --primary-accent: var(--color-sky-600);
-  --secondary: var(--tact-lavender-ink);
+  --secondary: var(--tact-emph);
   --secondary-foreground: var(--color-zinc-50);
-  --secondary-accent: var(--tact-lavender);
-  --muted: var(--tact-sky-band);
+  --secondary-accent: var(--tact-heading);
+  --muted: var(--tact-band);
   --muted-foreground: var(--color-zinc-600);
   --accent: var(--color-zinc-100);
   --accent-foreground: var(--color-zinc-900);
@@ -142,29 +164,29 @@ main .katex-display {
   --warning-foreground: var(--color-amber-950);
   --error: var(--color-red-700);
   --error-foreground: var(--color-zinc-50);
-  --border: var(--tact-sky-line);
-  --input: var(--tact-sky-line);
+  --border: var(--tact-line);
+  --input: var(--tact-line);
   --outline: var(--color-zinc-400);
   --radius: 0.625rem;
 }
 
 .dark,
 :root[data-theme="dark"] {
-  --background: var(--color-zinc-950);
+  --background: var(--tact-page);
   --foreground: var(--color-zinc-50);
-  --card: var(--color-zinc-900);
+  --card: var(--tact-card);
   --card-foreground: var(--color-zinc-50);
-  --popover: var(--color-zinc-800);
+  --popover: var(--tact-card);
   --popover-foreground: var(--color-zinc-50);
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-zinc-50);
-  --primary-accent: var(--color-blue-400);
-  --secondary: var(--color-fuchsia-700);
-  --secondary-foreground: var(--color-zinc-50);
-  --secondary-accent: var(--color-fuchsia-400);
-  --muted: var(--color-zinc-800);
+  --primary: var(--tact-link);
+  --primary-foreground: var(--color-zinc-950);
+  --primary-accent: var(--color-sky-400);
+  --secondary: var(--tact-emph);
+  --secondary-foreground: var(--color-zinc-950);
+  --secondary-accent: var(--tact-heading);
+  --muted: var(--tact-band);
   --muted-foreground: var(--color-zinc-400);
-  --accent: var(--color-zinc-700);
+  --accent: var(--color-slate-800);
   --accent-foreground: var(--color-zinc-100);
   --info: var(--color-sky-300);
   --info-foreground: var(--color-sky-950);
@@ -174,8 +196,8 @@ main .katex-display {
   --warning-foreground: var(--color-amber-950);
   --error: var(--color-red-800);
   --error-foreground: var(--color-zinc-50);
-  --border: --alpha(var(--color-zinc-50) / 10%);
-  --input: --alpha(var(--color-zinc-50) / 15%);
+  --border: var(--tact-line);
+  --input: var(--tact-line);
   --outline: var(--color-zinc-500);
 }
 
@@ -222,13 +244,17 @@ main :where(figure) {
 }
 
 main :where(figcaption) {
-  color: var(--color-zinc-600);
+  color: var(--muted-foreground);
   font-size: 0.95rem;
   line-height: 1.5;
 }
 
 main :where(video, img) {
   box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="dark"] main :where(video, img) {
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
 }
 
 .reveal-on-scroll {

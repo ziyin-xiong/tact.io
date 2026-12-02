@@ -14,7 +14,8 @@ type Note = {
 };
 
 type Link = {
-  url: string;
+  /** Leave out to show the button as "soon" (not clickable) until the link exists. */
+  url?: string;
   name: string;
   icon?: string;
 };
@@ -31,6 +32,14 @@ interface Props {
 const { title, authors, conference, subtitle, notes, links } = Astro.props;
 
 const hasBackground = Astro.slots.has("background");
+const pillBase =
+  "flex flex-row items-center gap-2 rounded-full px-5 py-2 text-base font-medium transition hover:no-underline";
+const pillColor = hasBackground
+  ? "bg-white/95 text-zinc-900 text-shadow-none shadow-lg shadow-black/20"
+  : "bg-slate-800 text-white dark:bg-sky-100 dark:text-slate-900";
+const pillHover = hasBackground
+  ? "hover:bg-white"
+  : "hover:bg-slate-950 dark:hover:bg-white";
 const titleBrand = "TACT";
 const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) : "";
 ---
@@ -58,10 +67,10 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
     ]}
   >
     {conference && <div class:list={["not-prose rounded-full px-4 py-1 text-sm font-medium uppercase tracking-[0.12em] backdrop-blur-sm", hasBackground ? "border border-white/30 bg-white/20 text-white" : "border border-zinc-300 bg-white/70 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-white"]}>{conference}</div>}
-    <h1 class="my-0 max-w-[54rem] text-5xl font-semibold leading-tight md:text-6xl">
+    <h1 class="my-0! max-w-[54rem] text-5xl font-semibold leading-tight md:text-6xl">
       {titleRest ? (
         <>
-          <span class="bg-linear-to-r from-(--tact-lavender) to-sky-600 bg-clip-text font-bold text-transparent dark:from-violet-300 dark:to-sky-300">{titleBrand}</span>{titleRest}
+          <span class="bg-linear-to-r from-(--tact-brand-from) to-(--tact-brand-to) bg-clip-text font-bold text-transparent">{titleBrand}</span>{titleRest}
         </>
       ) : (
         title
@@ -74,7 +83,7 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
           <div class="flex flex-col items-center text-center">
             <div class="flex flex-row text-lg">
               {author.url ? (
-                <a class:list={[hasBackground ? "not-prose text-white underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white" : "not-prose text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:text-(--tact-sky-ink) hover:decoration-sky-500 dark:text-white dark:decoration-white/30 dark:hover:text-sky-300 dark:hover:decoration-sky-300"]} href={author.url}>{author.name}</a>
+                <a class:list={[hasBackground ? "not-prose text-white underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white" : "not-prose text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:text-(--tact-link) hover:decoration-(--tact-link) dark:text-white dark:decoration-white/30"]} href={author.url}>{author.name}</a>
               ) : (
                 author.name
               )}
@@ -109,17 +118,24 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
     {
       links && (
         <div class="not-prose flex flex-row flex-wrap justify-center gap-3 pt-2">
-          {links.map((link) => (
-            <a
-              href={link.url}
-              class:list={["flex flex-row items-center gap-2 rounded-full px-5 py-2 text-base font-medium transition hover:no-underline",
-                hasBackground ? "bg-white/95 hover:bg-white text-zinc-900 text-shadow-none shadow-lg shadow-black/20" : "bg-zinc-800 text-white hover:bg-black dark:text-zinc-900 dark:hover:bg-zinc-50 dark:bg-zinc-200"
-              ]}
-            >
-              {link.icon && <Icon name={link.icon} />}
-              <span>{link.name}</span>
-            </a>
-          ))}
+          {links.map((link) =>
+            link.url ? (
+              <a href={link.url} class:list={[pillBase, pillColor, pillHover]}>
+                {link.icon && <Icon name={link.icon} />}
+                <span>{link.name}</span>
+              </a>
+            ) : (
+              <span
+                class:list={[pillBase, pillColor, "cursor-default opacity-45"]}
+                aria-disabled="true"
+                title="Coming soon"
+              >
+                {link.icon && <Icon name={link.icon} />}
+                <span>{link.name}</span>
+                <em class="rounded-full border border-current/40 px-1.5 py-0.5 text-[0.62rem] not-italic uppercase tracking-[0.08em]">soon</em>
+              </span>
+            ),
+          )}
         </div>
       )
     }

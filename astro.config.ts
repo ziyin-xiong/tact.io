@@ -35,8 +35,7 @@ export default defineConfig({
       styleOverrides: {
         borderRadius: "0.5rem",
         borderWidth: "0",
-        codeBackground: ({ theme }) =>
-          `var(--color-zinc-${theme.type === "dark" ? "800" : "200"})`,
+        codeBackground: "var(--tact-code-bg)",
         frames: {
           shadowColor: "transparent",
         },

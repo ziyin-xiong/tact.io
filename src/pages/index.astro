@@ -54,13 +54,23 @@ const structuredData = {
 ---
 
 <!doctype html>
-<html class="bg-background dark:bg-zinc-900" lang="en" data-theme={theme}>
+<html class="bg-background" lang="en" data-theme={theme}>
   <head>
     <meta charset="UTF-8" />
     {description && <meta name="description" content={description} />}
     <meta name="robots" content="max-image-preview:large" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
+
+    <!-- Apply the saved day/night choice before first paint, so night mode doesn't flash white. -->
+    <script is:inline>
+      try {
+        const savedTheme = localStorage.getItem("tact-theme");
+        if (savedTheme === "light" || savedTheme === "dark") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch {}
+    </script>
 
     <link rel="icon" type="image/svg+xml" href={prefix + favicon} />
     <link rel="canonical" href={pageUrl} />
@@ -95,7 +105,7 @@ const structuredData = {
     <title>{title}</title>
   </head>
   <body
-    class="prose prose-lg prose-zinc dark:prose-invert prose-a:text-(--tact-sky-ink) prose-a:hover:text-(--tact-sky-ink-hover) prose-a:dark:text-sky-300 prose-a:dark:hover:text-sky-200 prose-h2:text-(--tact-lavender) prose-h3:text-(--tact-lavender) prose-h2:dark:text-violet-300 prose-h3:dark:text-violet-300 prose-strong:text-(--tact-lavender-ink) prose-strong:dark:text-violet-200 prose-a:underline prose-a:decoration-dashed prose-a:underline-offset-4 prose-a:hover:decoration-solid prose-a:font-normal prose-code:bg-zinc-200 prose-code:dark:bg-zinc-800 prose-code:text-zinc-800 prose-code:dark:text-zinc-200 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-medium prose-code:before:content-none prose-code:after:content-none max-w-none pt-16 pb-6 font-(family-name:--font-body)"
+    class="prose prose-lg prose-zinc dark:prose-invert prose-a:text-(--tact-link) prose-a:hover:text-(--tact-link-hover) prose-h2:text-(--tact-heading) prose-h3:text-(--tact-heading) prose-strong:text-(--tact-emph) prose-a:underline prose-a:decoration-dashed prose-a:underline-offset-4 prose-a:hover:decoration-solid prose-a:font-normal prose-code:bg-(--tact-code-bg) prose-code:text-zinc-800 prose-code:dark:text-zinc-200 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-medium prose-code:before:content-none prose-code:after:content-none max-w-none pt-16 pb-6 font-(family-name:--font-body)"
   >
     <main>
       <Content components={{ table: Table }} />
