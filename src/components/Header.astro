@@ -83,7 +83,7 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
           <div class="mx-3 my-1 inline-flex flex-col items-center text-center align-top">
             <div class="flex flex-row whitespace-nowrap text-lg">
               {author.url ? (
-                <a class:list={[hasBackground ? "not-prose text-white no-underline transition-colors hover:text-white/75" : "not-prose text-zinc-900 no-underline transition-colors hover:text-(--tact-link) dark:text-white"]} href={author.url}>{author.name}</a>
+                <a class:list={[hasBackground ? "not-prose text-white no-underline transition-colors hover:text-white/75" : "not-prose text-zinc-900 no-underline transition-colors hover:text-(--tact-link) dark:text-white"]} href={author.url} target="_blank" rel="noopener noreferrer">{author.name}</a>
               ) : (
                 author.name
               )}
