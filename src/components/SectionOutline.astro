@@ -45,6 +45,8 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
             <a
               class="rounded px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-zinc-600 no-underline transition hover:bg-zinc-900/5 hover:text-(--tact-link) dark:text-zinc-300 dark:hover:bg-white/10"
               href={link.href}
+              target={link.href.startsWith("#") ? undefined : "_blank"}
+              rel={link.href.startsWith("#") ? undefined : "noopener noreferrer"}
             >
               {link.label}
               {link.detail && <em class="ml-1 rounded-full border border-zinc-300 px-1.5 py-0.5 text-[0.62rem] not-italic uppercase tracking-[0.08em] text-zinc-400">{link.detail}</em>}

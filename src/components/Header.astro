@@ -120,7 +120,12 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
         <div class="not-prose flex flex-row flex-wrap justify-center gap-3 pt-2">
           {links.map((link) =>
             link.url ? (
-              <a href={link.url} class:list={[pillBase, pillColor, pillHover]}>
+              <a
+                href={link.url}
+                target={link.url.startsWith("#") ? undefined : "_blank"}
+                rel={link.url.startsWith("#") ? undefined : "noopener noreferrer"}
+                class:list={[pillBase, pillColor, pillHover]}
+              >
                 {link.icon && <Icon name={link.icon} />}
                 <span>{link.name}</span>
               </a>
