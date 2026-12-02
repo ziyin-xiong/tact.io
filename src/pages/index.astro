@@ -37,7 +37,15 @@ const structuredData = {
   description,
   url: pageUrl,
   image: socialImageUrl ? [socialImageUrl] : undefined,
-  author: [{ "@type": "Person", name: "Ziyin Xiong" }],
+  author: [
+    "Ziyin Xiong",
+    "Kashu Yamazaki",
+    "Trinity Chung",
+    "Vinit Awale",
+    "Zhaofeng Luo",
+    "Aran Nayebi",
+    "Katerina Fragkiadaki",
+  ].map((name) => ({ "@type": "Person", name })),
   publisher: {
     "@type": "Organization",
     name: "Carnegie Mellon University",

@@ -8,9 +8,11 @@
 
   <rect width="64" height="64" rx="14" fill="url(#bg)"/>
 
-  <!-- Slanted "T", echoing the TACT wordmark -->
-  <path d="M15 14H52L49 23H38L31 52H21L28 23H12Z" fill="#ffffff"/>
-  <!-- Touch ripples on the crossbar -->
-  <path d="M17 17.5C22 15.5 26 19.5 31 17.5S40 15.5 46 17.5" fill="none" stroke="#8c78d8" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M16 20.5C21 18.5 25 22.5 30 20.5S39 18.5 45 20.5" fill="none" stroke="#8c78d8" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Three touch lines, flat at both ends with a dip in the middle,
+       like the grooves on the first "T" of the TACT wordmark. -->
+  <g fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round">
+    <path d="M12 19.5H17C24 19.5 25 25 32 25S40 19.5 47 19.5H52"/>
+    <path d="M12 29.5H17C24 29.5 25 35 32 35S40 29.5 47 29.5H52"/>
+    <path d="M12 39.5H17C24 39.5 25 45 32 45S40 39.5 47 39.5H52"/>
+  </g>
 </svg>
