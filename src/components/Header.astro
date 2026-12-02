@@ -60,7 +60,7 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
   }
   <div
     class:list={[
-      "relative z-10 mx-auto flex max-w-[58rem] flex-col items-center px-6 text-center",
+      "relative z-10 mx-auto flex max-w-[70rem] flex-col items-center px-6 text-center",
       hasBackground
         ? "gap-5 text-white prose-headings:text-white [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]"
         : "gap-4 text-zinc-900 dark:text-white",
@@ -77,11 +77,11 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
       )}
     </h1>
     {subtitle && <p class:list={["not-prose m-0 max-w-3xl text-base leading-snug md:text-lg", hasBackground ? "text-white/90" : "text-zinc-700 dark:text-white/90"]}>{subtitle}</p>}
-    <div class:list={["flex flex-row flex-wrap justify-center gap-x-6 gap-y-2", hasBackground ? "text-white/90" : "text-zinc-800 dark:text-white/90"]}>
+    <div class:list={["max-w-full text-balance", hasBackground ? "text-white/90" : "text-zinc-800 dark:text-white/90"]}>
       {
         authors.map((author) => (
-          <div class="flex flex-col items-center text-center">
-            <div class="flex flex-row text-lg">
+          <div class="mx-3 my-1 inline-flex flex-col items-center text-center align-top">
+            <div class="flex flex-row whitespace-nowrap text-lg">
               {author.url ? (
                 <a class:list={[hasBackground ? "not-prose text-white underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white" : "not-prose text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:text-(--tact-link) hover:decoration-(--tact-link) dark:text-white dark:decoration-white/30"]} href={author.url}>{author.name}</a>
               ) : (
