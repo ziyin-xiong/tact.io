@@ -33,6 +33,7 @@ const socialImageAlt = "TACT: tactile teachers for proprioception-only dexterous
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "ScholarlyArticle",
+  name: title,
   headline: title,
   description,
   url: pageUrl,
@@ -81,7 +82,6 @@ const structuredData = {
     {description && <meta property="og:description" content={description} />}
     <meta property="og:type" content="website" />
     <meta property="og:url" content={pageUrl} />
-    <meta property="og:site_name" content="TACT" />
     {socialImageUrl && <meta property="og:image" content={socialImageUrl} />}
     {socialImageUrl && <meta property="og:image:secure_url" content={socialImageUrl} />}
     {socialImageUrl && <meta property="og:image:type" content="image/png" />}

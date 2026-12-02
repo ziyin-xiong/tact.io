@@ -70,7 +70,7 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
     <h1 class="my-0! max-w-[54rem] text-5xl font-semibold leading-tight md:text-6xl">
       {titleRest ? (
         <>
-          <span class="bg-linear-to-r from-(--tact-brand-from) to-(--tact-brand-to) bg-clip-text font-bold text-transparent">{titleBrand}</span>{titleRest}
+          <span class="bg-linear-to-r from-(--tact-brand-from) to-(--tact-brand-to) bg-clip-text font-bold text-(--tact-brand-from) [-webkit-text-fill-color:transparent]">{titleBrand}</span>{titleRest}
         </>
       ) : (
         title
