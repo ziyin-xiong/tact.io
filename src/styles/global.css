@@ -41,15 +41,15 @@ html {
   /* TACT palette. Day: sky blue base, lavender accents.
      Night (see :root[data-theme="dark"] below): navy base, bright blue emphasis. */
   --tact-page: #eef6fc; /* page background: very pale sky blue */
-  --tact-band: #e2effa; /* highlighted sections */
+  --tact-band: #e8f3fc; /* highlighted sections */
   --tact-card: #ffffff; /* summary cards */
   --tact-line: #cfe6f7; /* borders */
   --tact-nav: rgb(238 246 252 / 0.9); /* sticky top bar */
-  --tact-code-bg: #e1edf8;
-  --tact-link: #0369a1; /* links, active nav (5.1:1 on band) */
+  --tact-code-bg: #e6f1fa;
+  --tact-link: #0369a1; /* links, active nav (5.3:1 on band) */
   --tact-link-hover: #0c4a6e;
   --tact-heading: #8c78d8; /* lavender section titles (large text, >=3:1) */
-  --tact-emph: #6a55bf; /* lavender bold emphasis (4.9:1 on band) */
+  --tact-emph: #6a55bf; /* lavender bold emphasis (5.1:1 on band) */
   --tact-brand-from: #8c78d8; /* "TACT" in the title: lavender -> sky */
   --tact-brand-to: #0284c7;
   --tact-selection: #e4dcfa;
