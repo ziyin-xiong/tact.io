@@ -67,7 +67,7 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
     ]}
   >
     {conference && <div class:list={["not-prose rounded-full px-4 py-1 text-sm font-medium uppercase tracking-[0.12em] backdrop-blur-sm", hasBackground ? "border border-white/30 bg-white/20 text-white" : "border border-zinc-300 bg-white/70 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-white"]}>{conference}</div>}
-    <h1 class="my-0! max-w-[54rem] text-5xl font-semibold leading-tight md:text-6xl">
+    <h1 class="mt-0! mb-[0.8333em]! max-w-[54rem] text-5xl font-semibold leading-tight md:text-6xl">
       {titleRest ? (
         <>
           <span class="bg-linear-to-r from-(--tact-brand-from) to-(--tact-brand-to) bg-clip-text font-bold text-(--tact-brand-from) [-webkit-text-fill-color:transparent]">{titleBrand}</span>{titleRest}
@@ -77,7 +77,7 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
       )}
     </h1>
     {subtitle && <p class:list={["not-prose m-0 max-w-3xl text-base leading-snug md:text-lg", hasBackground ? "text-white/90" : "text-zinc-700 dark:text-white/90"]}>{subtitle}</p>}
-    <div class:list={["mt-4 max-w-full text-balance", hasBackground ? "text-white/90" : "text-zinc-800 dark:text-white/90"]}>
+    <div class:list={["max-w-full text-balance", hasBackground ? "text-white/90" : "text-zinc-800 dark:text-white/90"]}>
       {
         authors.map((author) => (
           <div class="mx-3 my-1 inline-flex flex-col items-center text-center align-top">
