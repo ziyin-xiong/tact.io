@@ -8,7 +8,10 @@ type OutlineLink = {
   children?: OutlineLink[];
 };
 
-type ActionLink = OutlineLink & {
+// Top-bar link. Leave out `href` to show a placeholder that is not clickable yet.
+type ActionLink = {
+  label: string;
+  href?: string;
   detail?: string;
 };
 
@@ -31,7 +34,7 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
 >
   <div class="mx-auto flex h-22 w-max max-w-[92rem] items-center gap-3 px-4 sm:gap-5 sm:px-7">
     <a class="flex shrink-0 items-center hover:no-underline" href="#top" aria-label="TACT">
-      <img class="tact-nav-logo m-0 h-8 w-auto max-w-56 object-contain shadow-none sm:h-10" src={logoSrc} alt="TACT" />
+      <img class="tact-nav-logo m-0 h-5 w-auto max-w-56 object-contain shadow-none" src={logoSrc} alt="TACT" />
     </a>
     <span
       class="hidden max-w-[34rem] truncate border-l border-(--tact-line) pl-5 text-sm text-(--tact-emph) opacity-0 transition-opacity duration-300 lg:block"
@@ -41,7 +44,11 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
     </span>
     <div class="ml-auto flex items-center gap-1">
       {
-        actions.map((link) => (
+        actions.map((link) => {
+          const detail = link.detail && (
+            <em class="ml-1 hidden rounded-full border border-zinc-300 px-1.5 sm:inline py-0.5 text-[0.62rem] not-italic uppercase tracking-[0.08em] text-zinc-400 dark:border-zinc-600">{link.detail}</em>
+          );
+          return link.href ? (
             <a
               class="rounded px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-zinc-600 no-underline transition hover:bg-zinc-900/5 hover:text-(--tact-link) dark:text-zinc-300 dark:hover:bg-white/10"
               href={link.href}
@@ -49,9 +56,18 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
               rel={link.href.startsWith("#") ? undefined : "noopener noreferrer"}
             >
               {link.label}
-              {link.detail && <em class="ml-1 rounded-full border border-zinc-300 px-1.5 py-0.5 text-[0.62rem] not-italic uppercase tracking-[0.08em] text-zinc-400">{link.detail}</em>}
+              {detail}
             </a>
-        ))
+          ) : (
+            <span
+              class="cursor-default rounded px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-zinc-600 opacity-60 dark:text-zinc-300"
+              title="Coming soon"
+            >
+              {link.label}
+              {detail}
+            </span>
+          );
+        })
       }
       <button
         class="inline-grid size-8 place-items-center rounded border border-(--tact-line) bg-white/50 text-zinc-600 transition hover:bg-zinc-900/5 hover:text-(--tact-link) dark:bg-white/5 dark:text-zinc-300 dark:hover:bg-white/10"
