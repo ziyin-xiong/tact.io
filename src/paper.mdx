@@ -19,12 +19,12 @@ import Header from "./components/Header.astro";
 import HighlightedSection from "./components/HighlightedSection.astro";
 import SectionOutline from "./components/SectionOutline.astro";
 import PaperSummary from "./components/PaperSummary.astro";
+import Video from "./components/Video.astro";
 
 {/*
   More components from the GeomVLA template, ready to use when content is added:
   import Figure from "./components/Figure.astro";
   import Picture from "./components/Picture.astro";
-  import Video from "./components/Video.astro";
   import Wide from "./components/Wide.astro";
   import TwoColumns from "./components/TwoColumns.astro";
   import Carousel from "./components/Carousel.astro";
@@ -35,6 +35,7 @@ import PaperSummary from "./components/PaperSummary.astro";
 */}
 
 import tactLogo from "./assets/logo.png";
+import demoVideo from "./assets/demo_video.mp4";
 
 <div id="top" class="scroll-mt-24"></div>
 
@@ -48,6 +49,7 @@ import tactLogo from "./assets/logo.png";
   links={[
     { label: "Overview", href: "#overview" },
     { label: "Abstract", href: "#abstract" },
+    { label: "Video", href: "#video" },
     { label: "BibTeX", href: "#bibtex" },
   ]}
 />
@@ -114,6 +116,10 @@ Human hands continue manipulating objects after gaze shifts elsewhere, using com
 These advantages emerge during distillation and persist after RL refinement. Held-out action-prediction experiments link improved transfer to teacher actions that are more predictable from proprioceptive histories, supporting compatibility with student observations as an explanation. Simulated touch thus enables **stronger dexterous control in contact-rich tasks, with only joint sensing required at deployment**.
 
 </HighlightedSection>
+
+<div id="video" class="scroll-mt-24"></div>
+
+<Video src={demoVideo} />
 
 <div id="bibtex" class="scroll-mt-24"></div>
 
