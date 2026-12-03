@@ -77,7 +77,7 @@ const titleRest = title.startsWith(titleBrand) ? title.slice(titleBrand.length) 
       )}
     </h1>
     {subtitle && <p class:list={["not-prose m-0 max-w-3xl text-base leading-snug md:text-lg", hasBackground ? "text-white/90" : "text-zinc-700 dark:text-white/90"]}>{subtitle}</p>}
-    <div class:list={["max-w-full text-balance", hasBackground ? "text-white/90" : "text-zinc-800 dark:text-white/90"]}>
+    <div class:list={["mt-4 max-w-full text-balance", hasBackground ? "text-white/90" : "text-zinc-800 dark:text-white/90"]}>
       {
         authors.map((author) => (
           <div class="mx-3 my-1 inline-flex flex-col items-center text-center align-top">
