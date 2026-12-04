@@ -10,19 +10,20 @@ interface Props {
 }
 
 const { items } = Astro.props;
-// Two cards: just wide enough for each question to fit on one line (18 px below xl, 22 px from xl).
+// Two cards: each question fits on one line, and the widths (56rem / 68rem from xl) give each
+// answer a full last line instead of a single orphaned word.
 const twoUp = items.length === 2;
 ---
 
 <section class="not-prose full-bleed my-12 px-6">
-  <div class:list={["mx-auto grid gap-3", twoUp ? "max-w-[56rem] lg:grid-cols-2 xl:max-w-[65rem]" : "max-w-5xl md:grid-cols-3"]}>
+  <div class:list={["mx-auto grid gap-3", twoUp ? "max-w-[56rem] lg:grid-cols-2 xl:max-w-[68rem]" : "max-w-5xl md:grid-cols-3"]}>
     {
       items.map((item) => (
         <article class="rounded-md border border-(--tact-line) bg-(--tact-card)/90 p-5 shadow-sm shadow-zinc-900/5 md:p-6">
-          <h3 class="m-0 mb-3 text-lg leading-snug font-semibold text-balance text-(--tact-emph) xl:text-[1.375rem] dark:text-(--tact-heading)">
+          <h3 class="m-0 mb-3 text-lg leading-snug font-semibold text-balance text-(--tact-emph) xl:text-xl dark:text-(--tact-heading)">
             {item.label}
           </h3>
-          <p class="m-0 text-[0.98rem] leading-relaxed text-zinc-700 dark:text-zinc-300">
+          <p class="m-0 text-[0.98rem] leading-relaxed text-pretty text-zinc-700 dark:text-zinc-300">
             {item.text.split("**").map((part, i) =>
               i % 2 ? <strong class="font-semibold text-(--tact-emph)">{part}</strong> : part,
             )}
