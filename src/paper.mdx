@@ -93,16 +93,12 @@ import demoVideo from "./assets/demo_video.mp4";
 <PaperSummary
   items={[
     {
-      label: "Problem",
-      text: "Touch helps dexterous hands control contact, but dense whole-hand tactile sensing adds hardware complexity and cost. Can touch that exists only in simulation still teach policies that sense joints alone?",
+      label: "When does touch outperform proprioception?",
+      text: "Touch brings large gains in tool use, fragile-object handling, texture identification, Baoding, and peg insertion. For tossing and handover, joint sensing alone already performs well.",
     },
     {
-      label: "Method",
-      text: "TACT trains teachers with simulated whole-hand touch through reinforcement learning, distills them into proprioception-only students, and refines the students with RL.",
-    },
-    {
-      label: "Result",
-      text: "TACT beats direct proprioceptive RL on all eight transfer tasks and object-state transfer on six. On Peg Insertion it reaches 86.9% success, versus 55.3% for direct RL and 72.3% for object-state transfer.",
+      label: "How can touch help without tactile hardware?",
+      text: "TACT distills simulated tactile teachers into proprioceptive students and refines them with RL. These students outperform direct proprioceptive RL on all eight transfer tasks, and students of stronger object-state teachers on six.",
     },
   ]}
 />
