@@ -10,11 +10,12 @@ interface Props {
 }
 
 const { items } = Astro.props;
+// Two cards: just wide enough for each question to fit on one line (18 px below xl, 22 px from xl).
 const twoUp = items.length === 2;
 ---
 
 <section class="not-prose full-bleed my-12 px-6">
-  <div class:list={["mx-auto grid gap-3", twoUp ? "max-w-6xl lg:grid-cols-2" : "max-w-5xl md:grid-cols-3"]}>
+  <div class:list={["mx-auto grid gap-3", twoUp ? "max-w-[56rem] lg:grid-cols-2 xl:max-w-[65rem]" : "max-w-5xl md:grid-cols-3"]}>
     {
       items.map((item) => (
         <article class="rounded-md border border-(--tact-line) bg-(--tact-card)/90 p-5 shadow-sm shadow-zinc-900/5 md:p-6">
