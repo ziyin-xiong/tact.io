@@ -15,11 +15,11 @@ const { items } = Astro.props;
   <div class:list={["mx-auto grid max-w-5xl gap-3", items.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"]}>
     {
       items.map((item) => (
-        <article class="rounded-md border border-(--tact-line) bg-(--tact-card)/90 p-4 shadow-sm shadow-zinc-900/5">
-          <div class="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-(--tact-emph)">
+        <article class="rounded-md border border-(--tact-line) bg-(--tact-card)/90 p-5 shadow-sm shadow-zinc-900/5 md:p-6">
+          <h3 class="m-0 mb-3 text-xl leading-snug font-semibold text-(--tact-emph) md:text-2xl dark:text-(--tact-heading)">
             {item.label}
-          </div>
-          <p class="m-0 text-[0.98rem] leading-relaxed text-zinc-700 dark:text-zinc-300">
+          </h3>
+          <p class="m-0 text-base leading-relaxed text-zinc-700 md:text-lg dark:text-zinc-300">
             {item.text}
           </p>
         </article>
