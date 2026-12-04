@@ -1,6 +1,7 @@
 ---
 type SummaryItem = {
   label: string;
+  // Wrap words in **double asterisks** to highlight them.
   text: string;
 };
 
@@ -9,18 +10,21 @@ interface Props {
 }
 
 const { items } = Astro.props;
+const twoUp = items.length === 2;
 ---
 
 <section class="not-prose full-bleed my-12 px-6">
-  <div class:list={["mx-auto grid max-w-5xl gap-3", items.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"]}>
+  <div class:list={["mx-auto grid gap-3", twoUp ? "max-w-6xl lg:grid-cols-2" : "max-w-5xl md:grid-cols-3"]}>
     {
       items.map((item) => (
         <article class="rounded-md border border-(--tact-line) bg-(--tact-card)/90 p-5 shadow-sm shadow-zinc-900/5 md:p-6">
-          <h3 class="m-0 mb-3 text-xl leading-snug font-semibold text-(--tact-emph) md:text-2xl dark:text-(--tact-heading)">
+          <h3 class="m-0 mb-3 text-xl leading-snug font-semibold text-balance text-(--tact-emph) xl:text-2xl dark:text-(--tact-heading)">
             {item.label}
           </h3>
           <p class="m-0 text-base leading-relaxed text-zinc-700 md:text-lg dark:text-zinc-300">
-            {item.text}
+            {item.text.split("**").map((part, i) =>
+              i % 2 ? <strong class="font-semibold text-(--tact-emph)">{part}</strong> : part,
+            )}
           </p>
         </article>
       ))
