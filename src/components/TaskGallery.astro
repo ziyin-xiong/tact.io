@@ -10,6 +10,10 @@ type Task = {
   mode: string;
   description: string;
   variation?: string;
+  // Speed of the video file relative to real time, e.g. 0.5 if it was exported in slow motion.
+  speed?: number;
+  // Playback rate used in the gallery, e.g. 0.5 to slow a short clip down. Every clip plays once.
+  rate?: number;
 };
 
 interface Props {
@@ -34,11 +38,18 @@ const pick = <T,>(files: Record<string, T>, slug: string, ext: string): T => {
   return files[key];
 };
 
-const items = tasks.map((task) => ({
-  ...task,
-  video: pick(videoFiles, task.slug, "mp4"),
-  poster: pick(posterFiles, task.slug, "jpg").src,
-}));
+const items = tasks.map((task) => {
+  const rate = task.rate ?? 1;
+  // What viewers see relative to real time, labeled on the video when it is not 1.
+  const shown = Number(((task.speed ?? 1) * rate).toFixed(2));
+  return {
+    ...task,
+    rate,
+    speedLabel: shown === 1 ? undefined : `×${shown}`,
+    video: pick(videoFiles, task.slug, "mp4"),
+    poster: pick(posterFiles, task.slug, "jpg").src,
+  };
+});
 
 const count = items.length;
 // Signed distance from the first (centered) item, wrapped around the loop, clamped to +-3.
@@ -69,8 +80,14 @@ const initialPos = (index: number) => {
             playsinline
             preload={index === 0 ? "auto" : "none"}
             disablepictureinpicture
+            data-rate={item.rate}
           />
           <span class="tg-tag">{item.name}</span>
+          {item.speedLabel && (
+            <span class="tg-speed" title="Playback speed relative to real time">
+              {item.speedLabel}
+            </span>
+          )}
         </div>
       ))
     }
@@ -115,10 +132,6 @@ const initialPos = (index: number) => {
 </section>
 
 <script>
-  // Seconds a task stays in the center before the gallery moves on. Short clips
-  // replay until this is reached; longer clips play once to the end.
-  const MIN_DWELL = 4;
-
   const setupTaskGalleries = () => {
     document.querySelectorAll<HTMLElement>("[data-task-gallery]").forEach((root) => {
       if (root.dataset.ready === "true") return;
@@ -136,7 +149,8 @@ const initialPos = (index: number) => {
       let visible = false;
       let hovering = false;
       let userPaused = reduceMotion;
-      let loop = 0;
+      // The current clip ended while the pointer was over the gallery; move on once it leaves.
+      let held = false;
       let frame = 0;
 
       const offset = (index: number) => {
@@ -145,16 +159,10 @@ const initialPos = (index: number) => {
         return d;
       };
 
-      const loopsFor = (video: HTMLVideoElement) =>
-        Number.isFinite(video.duration) && video.duration > 0
-          ? Math.max(1, Math.round(MIN_DWELL / video.duration))
-          : 1;
-
       const setProgress = () => {
         const video = videos[current];
-        const loops = loopsFor(video);
         const duration = Number.isFinite(video.duration) ? video.duration : 0;
-        const p = duration ? Math.min(1, (loop * duration + video.currentTime) / (loops * duration)) : 0;
+        const p = duration ? Math.min(1, video.currentTime / duration) : 0;
         dots[current]?.style.setProperty("--p", p.toFixed(4));
       };
 
@@ -186,6 +194,9 @@ const initialPos = (index: number) => {
           if (index !== current && !video.paused) video.pause();
         });
         const video = videos[current];
+        const rate = Number(video.dataset.rate) || 1;
+        video.defaultPlaybackRate = rate;
+        video.playbackRate = rate;
         if (visible && !userPaused) {
           video.play().catch(() => {});
           window.cancelAnimationFrame(frame);
@@ -205,7 +216,7 @@ const initialPos = (index: number) => {
           } catch {}
           current = next;
         }
-        loop = 0;
+        held = false;
         try {
           videos[current].currentTime = 0;
         } catch {}
@@ -216,13 +227,9 @@ const initialPos = (index: number) => {
       videos.forEach((video, index) => {
         video.addEventListener("ended", () => {
           if (index !== current) return;
-          loop += 1;
-          if (loop < loopsFor(video) || hovering || userPaused) {
-            video.currentTime = 0;
-            if (!userPaused && visible) video.play().catch(() => {});
-          } else {
-            go(current + 1);
-          }
+          setProgress();
+          if (hovering) held = true;
+          else go(current + 1);
         });
       });
 
@@ -232,7 +239,13 @@ const initialPos = (index: number) => {
         slide.addEventListener("click", () => {
           if (swiped) return;
           if (index === current) {
-            userPaused = !userPaused;
+            if (videos[current].ended) {
+              // Watch a finished clip again.
+              held = false;
+              userPaused = false;
+            } else {
+              userPaused = !userPaused;
+            }
             playCurrent();
           } else {
             userPaused = reduceMotion;
@@ -255,12 +268,13 @@ const initialPos = (index: number) => {
         }
       });
 
-      // Hovering the gallery holds the current task instead of moving on.
+      // A clip that ends while the pointer is over the gallery stays on its last frame.
       stage.addEventListener("pointerenter", (event) => {
         if (event.pointerType === "mouse") hovering = true;
       });
       stage.addEventListener("pointerleave", () => {
         hovering = false;
+        if (held) go(current + 1);
       });
 
       // Swipe on touch screens.
@@ -427,6 +441,28 @@ const initialPos = (index: number) => {
 
   .tg-slide[data-pos="0"] .tg-tag {
     opacity: 0;
+  }
+
+  /* Playback speed, shown on the center video only. */
+  .tg-speed {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.65rem;
+    z-index: 1;
+    border-radius: 999px;
+    background: rgb(15 23 42 / 0.6);
+    padding: 0.15rem 0.6rem;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .tg-slide[data-pos="0"] .tg-speed {
+    opacity: 1;
   }
 
   /* The inner third of a side video sits behind the center one, so put its label

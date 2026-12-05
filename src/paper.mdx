@@ -133,6 +133,9 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
 
 ### Tactile Policy Rollouts
 
+{/* Placeholder clips cut from the benchmark tour: `speed` is that cut's slow-motion factor and
+    `rate` slows the shortest ones further. Remove both once real-time renders replace them. */}
+
 <TaskGallery
   label="TouchDexBench tactile policy rollouts"
   tasks={[
@@ -149,6 +152,8 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Dynamic manipulation",
       description: "Toss the object to a commanded apex height of 8–12 cm within 1 cm error, then catch it.",
       variation: "1,000 object shapes",
+      speed: 0.5,
+      rate: 0.5,
     },
     {
       slug: "stick-slide",
@@ -156,6 +161,8 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Dynamic manipulation",
       description: "Slide the stick relative to the hand by a commanded 3–10 cm, stopping within 1 cm error.",
       variation: "1,000 sticks",
+      speed: 0.8,
+      rate: 0.5,
     },
     {
       slug: "handover",
@@ -163,6 +170,8 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Bimanual coordination",
       description: "Transfer the object from a randomly selected giving hand to the other hand. The receiving hand must hold it alone for 1 s.",
       variation: "100 objects",
+      speed: 0.5,
+      rate: 0.5,
     },
     {
       slug: "peg-insertion",
@@ -170,6 +179,8 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Assembly",
       description: "Insert the peg into its matching hole with 1.0–1.5 mm clearance.",
       variation: "1,000 pegs with 3–10 sides",
+      speed: 0.5,
+      rate: 0.8,
     },
     {
       slug: "gear-assembly",
@@ -177,6 +188,8 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Assembly",
       description: "Seat the gear on a hidden shaft with 0.3–1.0 mm clearance while engaging two fixed gears.",
       variation: "1,000 gears",
+      speed: 0.5,
+      rate: 0.5,
     },
     {
       slug: "tongs",
@@ -184,6 +197,7 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Articulated tool use",
       description: "Pick up the tongs, move them to a commanded pose with changes up to 10 cm and 90°, and reach a commanded hinge opening while maintaining the grasp and tongs pose.",
       variation: "100 tongs",
+      speed: 0.5,
     },
     {
       slug: "syringe",
@@ -191,6 +205,8 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Articulated tool use",
       description: "Pick up the syringe, move it to a commanded pose with changes up to 10 cm and 90°, and reach a commanded plunger depth while maintaining the grasp and syringe pose.",
       variation: "100 syringes",
+      speed: 0.5,
+      rate: 0.8,
     },
     {
       slug: "fragile-shell",
@@ -198,6 +214,8 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Fragile handling",
       description: "Lift the shell, move it through two commanded poses, and place it in another dish without crushing it. The breaking threshold varies and is unobserved by the policy; breakage fails the episode.",
       variation: "1,008 hollow shells",
+      speed: 0.8,
+      rate: 0.5,
     },
     {
       slug: "texture-id",
@@ -205,6 +223,7 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
       mode: "Texture identification",
       description: "Identify and lift the cylinder of the commanded texture from a randomly ordered pair with different textures. Lifting the wrong cylinder fails the episode.",
       variation: "24 cylinder pairs spanning four texture classes",
+      speed: 0.8,
     },
   ]}
 />
