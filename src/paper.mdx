@@ -20,6 +20,7 @@ import HighlightedSection from "./components/HighlightedSection.astro";
 import SectionOutline from "./components/SectionOutline.astro";
 import PaperSummary from "./components/PaperSummary.astro";
 import Video from "./components/Video.astro";
+import TaskGallery from "./components/TaskGallery.astro";
 
 {/*
   More components from the GeomVLA template, ready to use when content is added:
@@ -52,6 +53,11 @@ import demoVideo from "./assets/demo_video.mp4";
     { label: "Overview", href: "#overview" },
     { label: "Abstract", href: "#abstract" },
     { label: "Video", href: "#video" },
+    {
+      label: "TouchDexBench",
+      href: "#touchdexbench",
+      children: [{ label: "Tactile Policy Rollouts", href: "#tactile-policy-rollouts" }],
+    },
     { label: "BibTeX", href: "#bibtex" },
   ]}
 />
@@ -116,6 +122,92 @@ Human hands rely on complementary tactile and proprioceptive feedback to manipul
 <div id="video" class="scroll-mt-24"></div>
 
 <Video src={demoVideo} />
+
+<div id="touchdexbench" class="scroll-mt-24"></div>
+
+## TouchDexBench
+
+Ten dexterous manipulation tasks across six interaction modes, with procedurally generated objects and physical parameters sampled every episode.
+
+<div id="tactile-policy-rollouts" class="scroll-mt-24"></div>
+
+### Tactile Policy Rollouts
+
+<TaskGallery
+  label="TouchDexBench tactile policy rollouts"
+  tasks={[
+    {
+      slug: "baoding",
+      name: "Baoding",
+      mode: "Dynamic manipulation",
+      description: "Rotate two balls in the palm through signed angle commands of 45–135°, completing as many goals as possible in 20 s without dropping either ball.",
+      variation: "992 ball-pair combinations, radii 16–24 mm",
+    },
+    {
+      slug: "toss",
+      name: "Toss",
+      mode: "Dynamic manipulation",
+      description: "Toss the object to a commanded apex height of 8–12 cm within 1 cm error, then catch it.",
+      variation: "1,000 object shapes",
+    },
+    {
+      slug: "stick-slide",
+      name: "Stick Slide",
+      mode: "Dynamic manipulation",
+      description: "Slide the stick relative to the hand by a commanded 3–10 cm, stopping within 1 cm error.",
+      variation: "1,000 sticks",
+    },
+    {
+      slug: "handover",
+      name: "Handover",
+      mode: "Bimanual coordination",
+      description: "Transfer the object from a randomly selected giving hand to the other hand. The receiving hand must hold it alone for 1 s.",
+      variation: "100 objects",
+    },
+    {
+      slug: "peg-insertion",
+      name: "Peg Insertion",
+      mode: "Assembly",
+      description: "Insert the peg into its matching hole with 1.0–1.5 mm clearance.",
+      variation: "1,000 pegs with 3–10 sides",
+    },
+    {
+      slug: "gear-assembly",
+      name: "Gear Assembly",
+      mode: "Assembly",
+      description: "Seat the gear on a hidden shaft with 0.3–1.0 mm clearance while engaging two fixed gears.",
+      variation: "1,000 gears",
+    },
+    {
+      slug: "tongs",
+      name: "Tongs",
+      mode: "Articulated tool use",
+      description: "Pick up the tongs, move them to a commanded pose with changes up to 10 cm and 90°, and reach a commanded hinge opening while maintaining the grasp and tongs pose.",
+      variation: "100 tongs",
+    },
+    {
+      slug: "syringe",
+      name: "Syringe",
+      mode: "Articulated tool use",
+      description: "Pick up the syringe, move it to a commanded pose with changes up to 10 cm and 90°, and reach a commanded plunger depth while maintaining the grasp and syringe pose.",
+      variation: "100 syringes",
+    },
+    {
+      slug: "fragile-shell",
+      name: "Fragile Shell",
+      mode: "Fragile handling",
+      description: "Lift the shell, move it through two commanded poses, and place it in another dish without crushing it. The breaking threshold varies and is unobserved by the policy; breakage fails the episode.",
+      variation: "1,008 hollow shells",
+    },
+    {
+      slug: "texture-id",
+      name: "Texture ID",
+      mode: "Texture identification",
+      description: "Identify and lift the cylinder of the commanded texture from a randomly ordered pair with different textures. Lifting the wrong cylinder fails the episode.",
+      variation: "24 cylinder pairs spanning four texture classes",
+    },
+  ]}
+/>
 
 <div id="bibtex" class="scroll-mt-24"></div>
 

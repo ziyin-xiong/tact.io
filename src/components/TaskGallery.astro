@@ -1,0 +1,604 @@
+---
+import { Icon } from "astro-icon/components";
+import type { ImageMetadata } from "astro";
+
+// One gallery item. `slug` names the files in src/assets/touchdexbench/:
+// <slug>.mp4 (the rollout) and <slug>.jpg (its first frame, shown before the video loads).
+type Task = {
+  slug: string;
+  name: string;
+  mode: string;
+  description: string;
+  variation?: string;
+};
+
+interface Props {
+  tasks: Task[];
+  label?: string;
+}
+
+const { tasks, label = "Task rollouts" } = Astro.props;
+
+const videoFiles = import.meta.glob<string>("../assets/touchdexbench/*.mp4", {
+  eager: true,
+  import: "default",
+});
+const posterFiles = import.meta.glob<ImageMetadata>("../assets/touchdexbench/*.jpg", {
+  eager: true,
+  import: "default",
+});
+
+const pick = <T,>(files: Record<string, T>, slug: string, ext: string): T => {
+  const key = Object.keys(files).find((path) => path.endsWith(`/${slug}.${ext}`));
+  if (!key) throw new Error(`TaskGallery: missing src/assets/touchdexbench/${slug}.${ext}`);
+  return files[key];
+};
+
+const items = tasks.map((task) => ({
+  ...task,
+  video: pick(videoFiles, task.slug, "mp4"),
+  poster: pick(posterFiles, task.slug, "jpg").src,
+}));
+
+const count = items.length;
+// Signed distance from the first (centered) item, wrapped around the loop, clamped to +-3.
+const initialPos = (index: number) => {
+  let d = index % count;
+  if (d > count / 2) d -= count;
+  return Math.max(-3, Math.min(3, d));
+};
+---
+
+<section class="tg not-prose full-bleed" data-task-gallery aria-roledescription="carousel" aria-label={label}>
+  <div class="tg-stage" data-stage tabindex="0" aria-label={`${label}. Use the left and right arrow keys to switch tasks.`}>
+    {
+      items.map((item, index) => (
+        <div
+          class="tg-slide"
+          data-slide={index}
+          data-pos={initialPos(index)}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${index + 1} of ${count}: ${item.name}`}
+          aria-hidden={index === 0 ? "false" : "true"}
+        >
+          <video
+            src={item.video}
+            poster={item.poster}
+            muted
+            playsinline
+            preload={index === 0 ? "auto" : "none"}
+            disablepictureinpicture
+          />
+          <span class="tg-tag">{item.name}</span>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="tg-controls">
+    <button class="tg-arrow" type="button" data-prev aria-label="Previous task">
+      <Icon name="ri:arrow-left-s-line" />
+    </button>
+    <div class="tg-dots">
+      {
+        items.map((item, index) => (
+          <button
+            class="tg-dot"
+            type="button"
+            data-dot={index}
+            aria-label={`Show ${item.name}`}
+            aria-current={index === 0 ? "true" : undefined}
+          />
+        ))
+      }
+    </div>
+    <button class="tg-arrow" type="button" data-next aria-label="Next task">
+      <Icon name="ri:arrow-right-s-line" />
+    </button>
+  </div>
+
+  <div class="tg-captions">
+    {
+      items.map((item, index) => (
+        <div class="tg-caption" data-caption={index} data-active={index === 0 ? "true" : "false"}>
+          <div class="tg-title">
+            <span class="tg-name">{item.name}</span>
+            <span class="tg-mode">{item.mode}</span>
+          </div>
+          <p class="tg-desc">{item.description}</p>
+          {item.variation && <p class="tg-var">Asset variation: {item.variation}</p>}
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  // Seconds a task stays in the center before the gallery moves on. Short clips
+  // replay until this is reached; longer clips play once to the end.
+  const MIN_DWELL = 4;
+
+  const setupTaskGalleries = () => {
+    document.querySelectorAll<HTMLElement>("[data-task-gallery]").forEach((root) => {
+      if (root.dataset.ready === "true") return;
+      root.dataset.ready = "true";
+
+      const stage = root.querySelector<HTMLElement>("[data-stage]")!;
+      const slides = Array.from(root.querySelectorAll<HTMLElement>("[data-slide]"));
+      const videos = slides.map((slide) => slide.querySelector("video")!);
+      const dots = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-dot]"));
+      const captions = Array.from(root.querySelectorAll<HTMLElement>("[data-caption]"));
+      const count = slides.length;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let current = 0;
+      let visible = false;
+      let hovering = false;
+      let userPaused = reduceMotion;
+      let loop = 0;
+      let frame = 0;
+
+      const offset = (index: number) => {
+        let d = (((index - current) % count) + count) % count;
+        if (d > count / 2) d -= count;
+        return d;
+      };
+
+      const loopsFor = (video: HTMLVideoElement) =>
+        Number.isFinite(video.duration) && video.duration > 0
+          ? Math.max(1, Math.round(MIN_DWELL / video.duration))
+          : 1;
+
+      const setProgress = () => {
+        const video = videos[current];
+        const loops = loopsFor(video);
+        const duration = Number.isFinite(video.duration) ? video.duration : 0;
+        const p = duration ? Math.min(1, (loop * duration + video.currentTime) / (loops * duration)) : 0;
+        dots[current]?.style.setProperty("--p", p.toFixed(4));
+      };
+
+      const tick = () => {
+        setProgress();
+        frame = window.requestAnimationFrame(tick);
+      };
+
+      const layout = () => {
+        slides.forEach((slide, index) => {
+          const d = offset(index);
+          slide.dataset.pos = String(Math.max(-3, Math.min(3, d)));
+          slide.setAttribute("aria-hidden", d === 0 ? "false" : "true");
+          // Start loading the neighbors so they are ready when they reach the center.
+          if (Math.abs(d) <= 1 && videos[index].preload !== "auto") videos[index].preload = "auto";
+        });
+        dots.forEach((dot, index) => {
+          if (index === current) dot.setAttribute("aria-current", "true");
+          else dot.removeAttribute("aria-current");
+          dot.style.setProperty("--p", "0");
+        });
+        captions.forEach((caption, index) => {
+          caption.dataset.active = index === current ? "true" : "false";
+        });
+      };
+
+      const playCurrent = () => {
+        videos.forEach((video, index) => {
+          if (index !== current && !video.paused) video.pause();
+        });
+        const video = videos[current];
+        if (visible && !userPaused) {
+          video.play().catch(() => {});
+          window.cancelAnimationFrame(frame);
+          frame = window.requestAnimationFrame(tick);
+        } else {
+          video.pause();
+        }
+      };
+
+      const go = (index: number) => {
+        const next = ((index % count) + count) % count;
+        if (next !== current) {
+          const previous = videos[current];
+          previous.pause();
+          try {
+            previous.currentTime = 0;
+          } catch {}
+          current = next;
+        }
+        loop = 0;
+        try {
+          videos[current].currentTime = 0;
+        } catch {}
+        layout();
+        playCurrent();
+      };
+
+      videos.forEach((video, index) => {
+        video.addEventListener("ended", () => {
+          if (index !== current) return;
+          loop += 1;
+          if (loop < loopsFor(video) || hovering || userPaused) {
+            video.currentTime = 0;
+            if (!userPaused && visible) video.play().catch(() => {});
+          } else {
+            go(current + 1);
+          }
+        });
+      });
+
+      // Click a side video to bring it to the center; click the center one to pause or resume.
+      let swiped = false;
+      slides.forEach((slide, index) => {
+        slide.addEventListener("click", () => {
+          if (swiped) return;
+          if (index === current) {
+            userPaused = !userPaused;
+            playCurrent();
+          } else {
+            userPaused = reduceMotion;
+            go(index);
+          }
+        });
+      });
+
+      root.querySelector("[data-prev]")?.addEventListener("click", () => go(current - 1));
+      root.querySelector("[data-next]")?.addEventListener("click", () => go(current + 1));
+      dots.forEach((dot, index) => dot.addEventListener("click", () => go(index)));
+
+      stage.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          go(current - 1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          go(current + 1);
+        }
+      });
+
+      // Hovering the gallery holds the current task instead of moving on.
+      stage.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") hovering = true;
+      });
+      stage.addEventListener("pointerleave", () => {
+        hovering = false;
+      });
+
+      // Swipe on touch screens.
+      let startX = 0;
+      let startY = 0;
+      stage.addEventListener("pointerdown", (event) => {
+        startX = event.clientX;
+        startY = event.clientY;
+        swiped = false;
+      });
+      stage.addEventListener("pointerup", (event) => {
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        if (event.pointerType !== "mouse" && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          swiped = true;
+          go(current + (dx < 0 ? 1 : -1));
+          window.setTimeout(() => (swiped = false), 0);
+        }
+      });
+
+      // Only play while the gallery is on screen.
+      new IntersectionObserver(
+        (entries) => {
+          visible = entries.some((entry) => entry.isIntersecting);
+          if (!visible) {
+            videos[current].pause();
+            window.cancelAnimationFrame(frame);
+          } else {
+            playCurrent();
+          }
+        },
+        { threshold: 0.35 },
+      ).observe(stage);
+
+      layout();
+    });
+  };
+
+  setupTaskGalleries();
+  document.addEventListener("astro:after-swap", setupTaskGalleries);
+</script>
+
+<style>
+  .tg {
+    --w: min(720px, 64vw);
+    margin-block: 1.25rem 2rem;
+    overflow: hidden;
+  }
+
+  @media (max-width: 640px) {
+    .tg {
+      --w: 80vw;
+    }
+  }
+
+  /* When the side rail is showing (see SectionOutline), keep the gallery clear of it. */
+  @media (min-width: 1420px) {
+    .tg {
+      --room: calc(100vw - 2 * (max(1.25rem, (100vw - 72rem) / 2 - 12.5rem) + 11.75rem));
+      --w: min(720px, calc(var(--room) * 0.6));
+    }
+
+    .tg-stage {
+      max-width: var(--room);
+      margin-inline: auto;
+    }
+  }
+
+  .tg-stage {
+    position: relative;
+    height: calc(var(--w) * 9 / 16 + 3rem);
+    outline: none;
+    touch-action: pan-y;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+  }
+
+  .tg-stage:focus-visible .tg-slide[data-pos="0"] {
+    outline: 2px solid var(--tact-link);
+    outline-offset: 3px;
+  }
+
+  .tg-slide {
+    --x: 0px;
+    --s: 1;
+    position: absolute;
+    top: 1.5rem;
+    left: 50%;
+    width: var(--w);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    background: #dfe7ef;
+    box-shadow: 0 22px 44px -22px rgb(15 23 42 / 0.55);
+    cursor: pointer;
+    opacity: var(--o, 1);
+    z-index: var(--z, 1);
+    transform: translateX(calc(-50% + var(--x))) scale(var(--s));
+    transition:
+      transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1),
+      opacity 0.7s ease,
+      box-shadow 0.4s ease;
+    will-change: transform;
+  }
+
+  .tg-slide video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  /* Dim the side videos; the center one is shown at full brightness. */
+  .tg-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(15 23 42 / 0.3);
+    transition: opacity 0.4s ease;
+  }
+
+  .tg-slide[data-pos="0"] {
+    --o: 1;
+    --z: 5;
+    cursor: pointer;
+  }
+  .tg-slide[data-pos="0"]::after {
+    opacity: 0;
+  }
+
+  .tg-slide[data-pos="1"] { --x: calc(var(--w) * 0.64); --s: 0.74; --o: 1; --z: 4; }
+  .tg-slide[data-pos="-1"] { --x: calc(var(--w) * -0.64); --s: 0.74; --o: 1; --z: 4; }
+  .tg-slide[data-pos="2"] { --x: calc(var(--w) * 1.1); --s: 0.54; --o: 0.6; --z: 3; }
+  .tg-slide[data-pos="-2"] { --x: calc(var(--w) * -1.1); --s: 0.54; --o: 0.6; --z: 3; }
+  .tg-slide[data-pos="3"] { --x: calc(var(--w) * 1.45); --s: 0.42; --o: 0; --z: 2; pointer-events: none; }
+  .tg-slide[data-pos="-3"] { --x: calc(var(--w) * -1.45); --s: 0.42; --o: 0; --z: 2; pointer-events: none; }
+
+  /* Hovering a side video lifts it slightly. */
+  @media (hover: hover) {
+    .tg-slide[data-pos="1"]:hover { --s: 0.79; }
+    .tg-slide[data-pos="-1"]:hover { --s: 0.79; }
+    .tg-slide[data-pos="2"]:hover { --s: 0.59; --o: 0.85; }
+    .tg-slide[data-pos="-2"]:hover { --s: 0.59; --o: 0.85; }
+    .tg-slide:not([data-pos="0"]):hover::after {
+      opacity: 0.25;
+    }
+  }
+
+  .tg-tag {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.65rem;
+    z-index: 1;
+    border-radius: 999px;
+    background: rgb(15 23 42 / 0.6);
+    padding: 0.2rem 0.65rem;
+    color: white;
+    font-size: 0.85rem;
+    font-weight: 600;
+    backdrop-filter: blur(4px);
+    transition: opacity 0.4s ease;
+  }
+
+  .tg-slide[data-pos="0"] .tg-tag {
+    opacity: 0;
+  }
+
+  /* The inner third of a side video sits behind the center one, so put its label
+     where it can be seen. */
+  .tg-slide[data-pos="1"] .tg-tag,
+  .tg-slide[data-pos="2"] .tg-tag {
+    left: 34%;
+  }
+
+  .tg-slide[data-pos="-1"] .tg-tag,
+  .tg-slide[data-pos="-2"] .tg-tag {
+    left: auto;
+    right: 34%;
+  }
+
+  /* On phones the side videos only peek in, too narrow for a label. */
+  @media (max-width: 640px) {
+    .tg-tag {
+      display: none;
+    }
+  }
+
+  .tg-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    margin-top: 0.25rem;
+  }
+
+  .tg-arrow {
+    display: inline-grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 1px solid var(--tact-line);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.7);
+    color: rgb(63 63 70);
+    font-size: 1.25rem;
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .tg-arrow:hover {
+    background: white;
+    color: var(--tact-link);
+  }
+
+  :global(:root[data-theme="dark"]) .tg-arrow {
+    background: rgb(255 255 255 / 0.05);
+    color: rgb(212 212 216);
+  }
+
+  :global(:root[data-theme="dark"]) .tg-arrow:hover {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--tact-link);
+  }
+
+  .tg-dots {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .tg-dot {
+    position: relative;
+    width: 0.5rem;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgb(161 161 170 / 0.45);
+    transition: width 0.4s ease;
+  }
+
+  .tg-dot:hover {
+    background: rgb(113 113 122 / 0.6);
+  }
+
+  .tg-dot[aria-current="true"] {
+    width: 2rem;
+  }
+
+  .tg-dot[aria-current="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--tact-link);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left;
+  }
+
+  /* All captions share one grid cell, so switching tasks never shifts the page. */
+  .tg-captions {
+    display: grid;
+    max-width: 44rem;
+    margin: 1.1rem auto 0;
+    padding-inline: 1.5rem;
+    text-align: center;
+  }
+
+  .tg-caption {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.45s ease,
+      visibility 0.45s;
+  }
+
+  .tg-caption[data-active="true"] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .tg-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.7rem;
+  }
+
+  .tg-name {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 650;
+    color: rgb(24 24 27);
+  }
+
+  :global(:root[data-theme="dark"]) .tg-name {
+    color: white;
+  }
+
+  .tg-mode {
+    border: 1px solid var(--tact-line);
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+    color: var(--tact-emph);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tg-desc {
+    margin: 0.55rem 0 0;
+    color: rgb(63 63 70);
+    font-size: 0.98rem;
+    line-height: 1.625;
+    text-wrap: pretty;
+  }
+
+  .tg-var {
+    margin: 0.35rem 0 0;
+    color: rgb(113 113 122);
+    font-size: 0.85rem;
+  }
+
+  :global(:root[data-theme="dark"]) .tg-desc {
+    color: rgb(212 212 216);
+  }
+
+  :global(:root[data-theme="dark"]) .tg-var {
+    color: rgb(161 161 170);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tg-slide,
+    .tg-caption {
+      transition: none;
+    }
+  }
+</style>
