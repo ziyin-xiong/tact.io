@@ -218,7 +218,8 @@ main h2 {
   letter-spacing: 0;
 }
 
-main h3 {
+/* Subsection titles in the page text only; components marked not-prose (like the summary cards) style their own. */
+main h3:not(:where(.not-prose, .not-prose *)) {
   text-align: center;
   margin-top: 2.5rem;
   margin-bottom: 0.4rem;
