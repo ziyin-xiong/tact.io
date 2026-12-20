@@ -25,6 +25,22 @@ export const COLORS = {
   gray: "#8c959f",
 };
 
+// Softer fills for the bars, one per data colour (same hue, lighter and less saturated).
+// Lines (radar, teacher ticks, dashed outlines) keep the paper's colours above.
+export const SOFT: Record<string, string> = {
+  [COLORS.touch]: "#f0a27c",
+  [COLORS.touchDepth]: "#f1c681",
+  [COLORS.obj]: "#82afd6",
+  [COLORS.proprio]: "#bb9ad0",
+  [COLORS.vision]: "#8ccbb2",
+  [COLORS.gray]: "#b6bdc7",
+  "#eeb27f": "#f7d2b6",
+  "#97420b": "#cf8762",
+  "#8a96a3": "#bcc4cf",
+  "#66727f": "#9ba5b3",
+  "#46515d": "#7d8898",
+};
+
 export type Unit = "%" | "goals/min" | "R²";
 
 export type TaskDef = {

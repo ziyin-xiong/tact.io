@@ -2,7 +2,7 @@
 // Hovering or focusing a task on the radar lifts its slice and shows that task's bars; clicking locks it.
 // With no task shown, the bars list every task. The bars and radar grow in once, the first time the
 // explorer scrolls into view; every later change (task, view) is drawn instantly.
-import { MODES } from "../data/results";
+import { MODES, SOFT } from "../data/results";
 import type { BlockDef, SeriesDef, TaskDef, Unit, Value, ViewDef } from "../data/results";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -67,23 +67,33 @@ const format = (value: number, unit: Unit, digits?: number) => {
 const withUnit = (value: number, unit: Unit, digits?: number) =>
   unit === "%" ? `${format(value, unit, digits)}%` : unit === "R²" ? format(value, unit, digits) : `${format(value, unit, digits)} goals/min`;
 
+const soft = (color: string) => SOFT[color] ?? color;
+
+// Bar fills use the soft palette; the dashed outlines and hatch edges keep a deeper tone so they read.
 const barBackground = (s: SeriesDef) => {
-  const c = s.color;
+  const c = soft(s.color);
   if (s.color2) {
-    const a = s.style === "outline" ? 22 : s.style === "light" ? 50 : 100;
-    const c1 = a === 100 ? c : `color-mix(in srgb, ${c} ${a}%, transparent)`;
-    const c2 = a === 100 ? s.color2 : `color-mix(in srgb, ${s.color2} ${a}%, transparent)`;
-    return `repeating-linear-gradient(135deg, ${c1} 0 5px, ${c2} 5px 10px)`;
+    const a = s.style === "outline" ? 28 : s.style === "light" ? 55 : 100;
+    const c2 = soft(s.color2);
+    const m1 = a === 100 ? c : `color-mix(in srgb, ${c} ${a}%, transparent)`;
+    const m2 = a === 100 ? c2 : `color-mix(in srgb, ${c2} ${a}%, transparent)`;
+    return `repeating-linear-gradient(135deg, ${m1} 0 5px, ${m2} 5px 10px)`;
   }
-  if (s.style === "outline") return `color-mix(in srgb, ${c} 16%, transparent)`;
-  if (s.style === "light") return `color-mix(in srgb, ${c} 45%, transparent)`;
+  if (s.style === "outline") return `color-mix(in srgb, ${c} 24%, transparent)`;
+  if (s.style === "light") return `color-mix(in srgb, ${c} 55%, transparent)`;
   if (s.style === "hatch")
-    return `repeating-linear-gradient(135deg, ${c} 0 2px, color-mix(in srgb, ${c} 22%, transparent) 2px 6px)`;
+    return `repeating-linear-gradient(135deg, ${c} 0 2.5px, color-mix(in srgb, ${c} 25%, transparent) 2.5px 6px)`;
   return c;
 };
 
+const edge = (color: string) => `color-mix(in srgb, ${color} 70%, ${soft(color)})`;
+
 const barBorder = (s: SeriesDef) =>
-  s.style === "outline" ? `1.5px dashed ${s.color2 ? "#5b5f97" : s.color}` : s.style === "hatch" ? `1px solid ${s.color}` : "0";
+  s.style === "outline"
+    ? `1.5px dashed ${s.color2 ? "#7c78b8" : edge(s.color)}`
+    : s.style === "hatch"
+      ? `1px solid ${soft(s.color)}`
+      : "0";
 
 class Explorer {
   private root: El;
