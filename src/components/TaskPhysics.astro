@@ -42,6 +42,7 @@ const oodFirst = (p: Prop) =>
       <div class="tp-head">
         <span class="tp-kicker">Randomized in training</span>
         {def.chip && <span class="tp-chip">{def.chip}</span>}
+        <span class="tp-hint" aria-hidden="true">Drag the slider to explore</span>
       </div>
       <div class="tp-body">
         <figure class="tp-figure">
@@ -200,6 +201,41 @@ const oodFirst = (p: Prop) =>
     font-weight: 750;
     letter-spacing: 0.1em;
     text-transform: uppercase;
+  }
+
+  .tp-hint {
+    margin-left: auto;
+    color: var(--tp-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    transition: opacity 0.3s ease;
+  }
+
+  .tp-hint::before {
+    content: "↔";
+    margin-right: 0.35rem;
+    color: var(--tact-emph);
+    font-weight: 800;
+  }
+
+  .tp[data-sweeping] .tp-hint::after {
+    content: " · previewing the training range";
+  }
+
+  .tp[data-touched] .tp-hint {
+    opacity: 0;
+  }
+
+  .tp[data-sweeping] .tp-range::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--tact-brand-from) 22%, transparent),
+      0 2px 8px -2px rgb(60 50 140 / 0.6);
+  }
+
+  .tp[data-sweeping] .tp-range::-moz-range-thumb {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--tact-brand-from) 22%, transparent),
+      0 2px 8px -2px rgb(60 50 140 / 0.6);
   }
 
   .tp-chip {

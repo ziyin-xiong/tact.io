@@ -844,7 +844,16 @@ export const draw = (
 
 /* ---------------- client ---------------- */
 
+// Slider-fraction waypoints of the preview sweep: down to the bottom of the training range, up to its top,
+// then back to the default. Each pause is held at a range boundary so the extremes register.
+const SWEEP_TRAVEL_MS = 3600;
+const SWEEP_HOLD_MS = 500;
+const SWEEP_DELAY_MS = 700;
+const easeInOut = (x: number) => 0.5 - Math.cos(Math.PI * x) / 2;
+
 export function initTaskPhysics() {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   for (const root of document.querySelectorAll<HTMLElement>(
     "[data-task-physics]",
   )) {
@@ -860,28 +869,141 @@ export function initTaskPhysics() {
     );
     let prev: Values = { ...values };
 
-    for (const input of root.querySelectorAll<HTMLInputElement>(
-      "input[data-prop]",
-    )) {
-      const p = props.find((q) => q.id === input.dataset.prop)!;
-      const out = root.querySelector<HTMLElement>(`[data-val="${p.id}"]`)!;
+    const controls = props.map((p) => ({
+      p,
+      input: root.querySelector<HTMLInputElement>(`input[data-prop="${p.id}"]`)!,
+      out: root.querySelector<HTMLElement>(`[data-val="${p.id}"]`)!,
+    }));
+
+    const show = (i: number, v: number) => {
+      const { p, out, input } = controls[i];
+      values[p.id] = v;
+      out.textContent = fmt(p, v);
+      input.setAttribute("aria-valuetext", fmt(p, v));
+      root.dataset.outside = String(
+        props.some((q) => outside(q, values[q.id])),
+      );
+      const drawing = draw(slug, values, props, uid, prev);
+      svg.innerHTML = drawing.svg;
+      live.textContent = drawing.live;
+      prev = { ...values };
+    };
+
+    /* Preview sweep: the first time a task's panel is on screen, its main slider glides across the training
+       range and back, so the effect is visible without dragging. Any interaction stops it for good. */
+    let swept = reduceMotion;
+    let frame = 0;
+    let timer = 0;
+    const stopSweep = () => {
+      window.clearTimeout(timer);
+      window.cancelAnimationFrame(frame);
+      timer = 0;
+      frame = 0;
+      delete root.dataset.sweeping;
+      live.setAttribute("aria-live", "polite");
+    };
+    const resetToDefault = () => {
+      const { p, input } = controls[0];
+      input.value = String(sliderValue(p, p.value));
+      show(0, p.value);
+    };
+    const runSweep = () => {
+      const { p, input } = controls[0];
+      if (p.steps) return;
+      const stops = [p.value, p.train[0], p.train[1], p.value];
+      const ts = stops.map((v) => toT(p, v));
+      const travel = ts.slice(1).reduce((sum, t, i) => sum + Math.abs(t - ts[i]), 0) || 1;
+      // Moves between waypoints, with a short hold at each range boundary.
+      const legs: { ms: number; from: number; to: number; end: number }[] = [];
+      for (let i = 1; i < ts.length; i++) {
+        legs.push({ ms: Math.max(350, (SWEEP_TRAVEL_MS * Math.abs(ts[i] - ts[i - 1])) / travel), from: ts[i - 1], to: ts[i], end: stops[i] });
+        if (i < ts.length - 1) legs.push({ ms: SWEEP_HOLD_MS, from: ts[i], to: ts[i], end: stops[i] });
+      }
+      root.dataset.sweeping = "true";
+      // The live sentence would otherwise be read out on every frame.
+      live.setAttribute("aria-live", "off");
+      let leg = 0;
+      let legStart = performance.now();
+      const step = (now: number) => {
+        let elapsed = now - legStart;
+        while (leg < legs.length && elapsed >= legs[leg].ms) {
+          elapsed -= legs[leg].ms;
+          legStart += legs[leg].ms;
+          leg++;
+        }
+        if (leg >= legs.length) {
+          stopSweep();
+          swept = true;
+          resetToDefault();
+          return;
+        }
+        const { ms, from, to, end } = legs[leg];
+        if (from === to) {
+          if (values[p.id] !== end) {
+            input.value = String(sliderValue(p, end));
+            show(0, end);
+          }
+        } else {
+          const t = from + (to - from) * easeInOut(Math.min(1, elapsed / ms));
+          input.value = String(Math.round(t * 1000));
+          show(0, fromT(p, t));
+        }
+        frame = window.requestAnimationFrame(step);
+      };
+      frame = window.requestAnimationFrame(step);
+    };
+
+    const caption = root.closest<HTMLElement>("[data-caption]");
+    let inView = false;
+    const update = () => {
+      const active = !caption || caption.dataset.active === "true";
+      if (active && inView) {
+        if (!swept && !timer && !frame)
+          timer = window.setTimeout(() => {
+            timer = 0;
+            runSweep();
+          }, SWEEP_DELAY_MS);
+      } else if (timer || frame) {
+        // The task was left before the preview finished: show it again next time.
+        const wasRunning = Boolean(frame);
+        stopSweep();
+        if (wasRunning) resetToDefault();
+      }
+    };
+    if (!swept) {
+      if (caption)
+        new MutationObserver(update).observe(caption, {
+          attributes: true,
+          attributeFilter: ["data-active"],
+        });
+      new IntersectionObserver(
+        (entries) => {
+          inView = entries.some((e) => e.intersectionRatio >= 0.5);
+          update();
+        },
+        { threshold: [0, 0.5] },
+      ).observe(root);
+    }
+
+    const takeOver = () => {
+      if (!swept) {
+        swept = true;
+        stopSweep();
+      }
+      root.dataset.touched = "true";
+    };
+
+    controls.forEach(({ p, input }, i) => {
+      input.addEventListener("pointerdown", takeOver);
+      input.addEventListener("keydown", takeOver);
       input.addEventListener("input", () => {
-        const v = valueFromSlider(p, Number(input.value));
-        values[p.id] = v;
-        out.textContent = fmt(p, v);
-        input.setAttribute("aria-valuetext", fmt(p, v));
-        root.dataset.outside = String(
-          props.some((q) => outside(q, values[q.id])),
-        );
-        const drawing = draw(slug, values, props, uid, prev);
-        svg.innerHTML = drawing.svg;
-        live.textContent = drawing.live;
-        prev = { ...values };
+        takeOver();
+        show(i, valueFromSlider(p, Number(input.value)));
         // Tell the gallery to stay on this task while its sliders are in use.
         root.dispatchEvent(
           new CustomEvent("task-physics:input", { bubbles: true }),
         );
       });
-    }
+    });
   }
 }

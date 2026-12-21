@@ -2,7 +2,7 @@
 import { Icon } from "astro-icon/components";
 import tongs from "../assets/touchdexbench/tongs-grasp.jpg";
 import robot from "../assets/real/featured-touch.jpg";
-import { COLORS } from "../data/results";
+import { COLORS, RESULT_BLOCKS } from "../data/results";
 import "../styles/research.css";
 
 const teachers = [
@@ -28,6 +28,37 @@ const teachers = [
     icon: "ri:shape-line",
   },
 ];
+
+// Tongs success at each stage, from the main teacher–student table (mean over two training seeds).
+const tongsResults = RESULT_BLOCKS.transfer.views.find((view) => view.id === "id")!.values.tongs;
+const mean = (key: string) => {
+  const value = tongsResults[key];
+  return Array.isArray(value) ? value[0] : Number(value);
+};
+const stageResults = {
+  touch: [
+    ["Teacher", mean("TT")],
+    ["After distillation", mean("TD")],
+    ["After RL refinement", mean("TR")],
+  ],
+  object: [
+    ["Teacher", mean("OT")],
+    ["After distillation", mean("OD")],
+    ["After RL refinement", mean("OR")],
+  ],
+} as Record<string, [string, number][]>;
+const prl = mean("PRL");
+
+// A sampled rollout for the DAgger mixing: one fixed random draw per environment step, so moving the
+// iteration slider hands steps from the teacher to the student one by one (teacher if draw < beta_k).
+const ROLLOUT_ENVS = 7;
+const ROLLOUT_STEPS = 30;
+let seed = 20260611;
+const draws = Array.from({ length: ROLLOUT_ENVS * ROLLOUT_STEPS }, () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 2 ** 32;
+});
+const initialBeta = 0.5; // iteration 11
 ---
 
 <section
@@ -93,13 +124,10 @@ const teachers = [
         <span class="tact-input-chip tact-proprio-chip"
           ><Icon name="ri:pulse-line" /> Proprioception + optional goal</span
         >
+        <div class="tact-swap">
         {
-          teachers.map((teacher, i) => (
-            <div
-              class="tact-extra-input"
-              data-teacher-content={teacher.id}
-              hidden={i !== 0}
-            >
+          teachers.map((teacher) => (
+            <div class="tact-extra-input" data-variant={teacher.id}>
               <span class="tact-input-chip tact-privileged-chip">
                 <Icon name={teacher.icon} /> {teacher.input}
               </span>
@@ -107,6 +135,7 @@ const teachers = [
             </div>
           ))
         }
+        </div>
       </div>
       <div class="tact-flow-arrow" aria-hidden="true">
         <Icon name="ri:arrow-down-s-line" />
@@ -119,13 +148,13 @@ const teachers = [
         <Icon name="ri:settings-3-line" aria-hidden="true" />
         <div>
           <strong>Auxiliary supervision</strong>
+          <span class="tact-swap">
           {
-            teachers.map((teacher, i) => (
-              <span data-teacher-content={teacher.id} hidden={i !== 0}>
-                {teacher.auxiliary}
-              </span>
+            teachers.map((teacher) => (
+              <span data-variant={teacher.id}>{teacher.auxiliary}</span>
             ))
           }
+          </span>
         </div>
       </div>
       <p class="tact-stage-caption">
@@ -183,16 +212,19 @@ const teachers = [
           />
         </div>
         <p class="tact-mixing-label">
-          Probability of each action source per step
+          Who acts · {ROLLOUT_ENVS} environments × {ROLLOUT_STEPS} steps
         </p>
         <div
-          class="tact-mix-track"
-          data-mix
-          style="--teacher-share: 50%"
+          class="tact-rollout"
+          data-rollout
           role="img"
-          aria-label="50 percent teacher actions and 50 percent student actions"
+          aria-label="Sampled rollout: about 50 percent of steps execute the teacher's action"
         >
-          <span></span><span></span>
+          {
+            draws.map((u) => (
+              <i data-u={u.toFixed(4)} class={u < initialBeta ? "is-teacher" : undefined} />
+            ))
+          }
         </div>
         <div class="tact-mix-values">
           <span
@@ -224,7 +256,7 @@ const teachers = [
       </header>
       <div class="tact-refine-diagram">
         <span class="tact-input-chip tact-proprio-chip"
-          ><Icon name="ri:pulse-line" /> Proprioceptive history + optional goal</span
+          ><Icon name="ri:pulse-line" /> Proprio. history + optional goal</span
         >
         <div class="tact-flow-arrow" aria-hidden="true">
           <Icon name="ri:arrow-down-s-line" />
@@ -251,6 +283,35 @@ const teachers = [
             <span><b>20 epochs</b><small>Critic only</small></span>
             <span><b>Then +RL</b><small>Actor & critic</small></span>
           </div>
+        </div>
+      </div>
+      <div class="tact-outcome">
+        <p class="tact-mixing-label">
+          Tongs success
+          <span class="tact-outcome-key"><i aria-hidden="true"></i> P-RL {prl.toFixed(1)}%</span>
+        </p>
+        <div class="tact-swap">
+          {
+            teachers.map((teacher) => (
+              <div
+                class="tact-outcome-rows"
+                data-variant={teacher.id}
+                role="img"
+                aria-label={`Tongs success: ${stageResults[teacher.id].map(([label, v]) => `${label.toLowerCase()} ${v.toFixed(1)} percent`).join(", ")}; proprioceptive RL from scratch ${prl.toFixed(1)} percent`}
+              >
+                {stageResults[teacher.id].map(([label, v], stage) => (
+                  <div class="tact-outcome-row" data-stage={stage}>
+                    <span>{label}</span>
+                    <span class="tact-outcome-bar">
+                      <b style={`width: ${v}%`} />
+                      <i style={`left: ${prl}%`} />
+                    </span>
+                    <strong>{v.toFixed(1)}%</strong>
+                  </div>
+                ))}
+              </div>
+            ))
+          }
         </div>
       </div>
       <p class="tact-stage-caption">
@@ -304,11 +365,6 @@ const teachers = [
           for (const option of teacherButtons) {
             option.setAttribute("aria-pressed", String(option === button));
           }
-          root
-            .querySelectorAll<HTMLElement>("[data-teacher-content]")
-            .forEach((el) => {
-              el.hidden = el.dataset.teacherContent !== teacher;
-            });
           root.querySelector<HTMLElement>("[data-touch-view]")!.hidden =
             teacher !== "touch";
           root.querySelector<HTMLElement>("[data-object-view]")!.hidden =
@@ -318,7 +374,8 @@ const teachers = [
 
       const iteration =
         root.querySelector<HTMLInputElement>("#tact-iteration")!;
-      const mix = root.querySelector<HTMLElement>("[data-mix]")!;
+      const rollout = root.querySelector<HTMLElement>("[data-rollout]")!;
+      const cells = Array.from(rollout.querySelectorAll<HTMLElement>("i"));
       const iterationOutput =
         root.querySelector<HTMLOutputElement>("[data-iteration]")!;
       const teacherShare = root.querySelector<HTMLElement>(
@@ -337,10 +394,16 @@ const teachers = [
         iterationOutput.value = k === 21 ? "21+" : String(k);
         teacherShare.textContent = `${teacher}%`;
         studentShare.textContent = `${student}%`;
-        mix.style.setProperty("--teacher-share", `${teacher}%`);
-        mix.setAttribute(
+        const beta = Math.max(0, 1 - (k - 1) / 20);
+        let taught = 0;
+        for (const cell of cells) {
+          const isTeacher = Number(cell.dataset.u) < beta;
+          cell.classList.toggle("is-teacher", isTeacher);
+          if (isTeacher) taught++;
+        }
+        rollout.setAttribute(
           "aria-label",
-          `${teacher} percent teacher actions and ${student} percent student actions`,
+          `Sampled rollout: ${taught} of ${cells.length} steps execute the teacher's action (probability ${teacher} percent)`,
         );
         iteration.setAttribute(
           "aria-valuetext",
@@ -672,23 +735,93 @@ const teachers = [
   .tact-mix-note {
     font-size: 0.72rem;
   }
-  .tact-mix-track {
-    display: flex;
-    height: 0.65rem;
-    border-radius: 999px;
-    overflow: hidden;
-    background: var(--research-proprio);
+  .tact-rollout {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    gap: 2px;
   }
-  .tact-mix-track span:first-child {
-    width: var(--teacher-share);
+  .tact-rollout i {
+    height: 0.62rem;
+    border-radius: 2px;
+    background: var(--research-proprio);
+    transition: background-color 180ms ease;
+  }
+  .tact-rollout i.is-teacher {
     background: var(--teacher-fill);
-    transition:
-      width 150ms,
-      background 150ms;
   }
-  .tact-mix-track span:last-child {
-    flex: 1;
-    background: var(--research-proprio);
+  /* Both teacher variants share one grid cell, so switching teachers keeps every column's height. */
+  .tact-swap {
+    display: grid;
+  }
+  .tact-swap > [data-variant] {
+    grid-area: 1 / 1;
+  }
+  /* Not [hidden]: the inactive variant keeps its space (and leaves the accessibility tree). */
+  .tact-pipe[data-teacher="touch"] .tact-swap > [data-variant="object"],
+  .tact-pipe[data-teacher="object"] .tact-swap > [data-variant="touch"] {
+    visibility: hidden;
+  }
+  .tact-outcome {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .tact-outcome .tact-mixing-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .tact-outcome-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+  }
+  .tact-outcome-key i {
+    width: 0;
+    height: 0.7rem;
+    border-left: 2px dashed var(--research-proprio);
+  }
+  .tact-outcome-rows {
+    display: grid;
+    gap: 0.22rem;
+  }
+  .tact-outcome-row {
+    display: grid;
+    grid-template-columns: 7.6rem minmax(0, 1fr) 2.9rem;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.69rem;
+    color: var(--research-muted);
+  }
+  .tact-outcome-row strong {
+    color: var(--research-ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .tact-outcome-bar {
+    position: relative;
+    height: 0.62rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--research-border) 70%, transparent);
+  }
+  .tact-outcome-bar b {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: var(--teacher-fill);
+  }
+  .tact-outcome-row[data-stage="0"] .tact-outcome-bar b {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--teacher-fill);
+  }
+  .tact-outcome-row[data-stage="1"] .tact-outcome-bar b {
+    opacity: 0.55;
+  }
+  .tact-outcome-bar i {
+    position: absolute;
+    top: -0.18rem;
+    bottom: -0.18rem;
+    border-left: 2px dashed var(--research-proprio);
   }
   .tact-mix-values {
     display: flex;
