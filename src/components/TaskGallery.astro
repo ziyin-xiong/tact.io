@@ -1,6 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import type { ImageMetadata } from "astro";
+import TaskPhysics from "./TaskPhysics.astro";
 
 // One gallery item. `slug` names the files in src/assets/touchdexbench/:
 // <slug>.mp4 (the rollout) and <slug>.jpg (its first frame, shown before the video loads).
@@ -12,7 +13,7 @@ type Task = {
   variation?: string;
   // Speed of the video file relative to real time, e.g. 0.5 if it was exported in slow motion.
   speed?: number;
-  // Playback rate used in the gallery, e.g. 0.5 to slow a short clip down. Every clip plays once.
+  // Playback rate used in the gallery, e.g. 0.5 to slow a short clip down.
   rate?: number;
 };
 
@@ -118,13 +119,14 @@ const initialPos = (index: number) => {
   <div class="tg-captions">
     {
       items.map((item, index) => (
-        <div class="tg-caption" data-caption={index} data-active={index === 0 ? "true" : "false"}>
+        <div class="tg-caption" data-caption={index} data-active={index === 0 ? "true" : "false"} inert={index !== 0}>
           <div class="tg-title">
             <span class="tg-name">{item.name}</span>
             <span class="tg-mode">{item.mode}</span>
           </div>
           <p class="tg-desc">{item.description}</p>
           {item.variation && <p class="tg-var">Asset variation: {item.variation}</p>}
+          <TaskPhysics slug={item.slug} />
         </div>
       ))
     }
@@ -149,8 +151,13 @@ const initialPos = (index: number) => {
       let visible = false;
       let hovering = false;
       let userPaused = reduceMotion;
-      // The current clip ended while the pointer was over the gallery; move on once it leaves.
+      // The current clip has ended, but the reader is still viewing this task.
       let held = false;
+      // Keep the selected task in place once the reader interacts with its physics sliders.
+      let pinned = false;
+      // Count time from when the selected task is actually shown on screen.
+      const MIN_DWELL = 8000;
+      let shownAt = performance.now();
       let frame = 0;
 
       const offset = (index: number) => {
@@ -186,10 +193,12 @@ const initialPos = (index: number) => {
         });
         captions.forEach((caption, index) => {
           caption.dataset.active = index === current ? "true" : "false";
+          caption.inert = index !== current;
         });
       };
 
       const playCurrent = () => {
+        window.cancelAnimationFrame(frame);
         videos.forEach((video, index) => {
           if (index !== current && !video.paused) video.pause();
         });
@@ -199,7 +208,6 @@ const initialPos = (index: number) => {
         video.playbackRate = rate;
         if (visible && !userPaused) {
           video.play().catch(() => {});
-          window.cancelAnimationFrame(frame);
           frame = window.requestAnimationFrame(tick);
         } else {
           video.pause();
@@ -217,6 +225,8 @@ const initialPos = (index: number) => {
           current = next;
         }
         held = false;
+        pinned = false;
+        shownAt = performance.now();
         try {
           videos[current].currentTime = 0;
         } catch {}
@@ -224,12 +234,25 @@ const initialPos = (index: number) => {
         playCurrent();
       };
 
+      const finishCurrent = () => {
+        setProgress();
+        window.cancelAnimationFrame(frame);
+        if (hovering || pinned || userPaused || !visible) {
+          held = true;
+          return;
+        }
+        held = false;
+        if (performance.now() - shownAt < MIN_DWELL) {
+          videos[current].currentTime = 0;
+          playCurrent();
+        } else {
+          go(current + 1);
+        }
+      };
+
       videos.forEach((video, index) => {
         video.addEventListener("ended", () => {
-          if (index !== current) return;
-          setProgress();
-          if (hovering) held = true;
-          else go(current + 1);
+          if (index === current) finishCurrent();
         });
       });
 
@@ -243,6 +266,8 @@ const initialPos = (index: number) => {
               // Watch a finished clip again.
               held = false;
               userPaused = false;
+              shownAt = performance.now();
+              videos[current].currentTime = 0;
             } else {
               userPaused = !userPaused;
             }
@@ -268,13 +293,23 @@ const initialPos = (index: number) => {
         }
       });
 
-      // A clip that ends while the pointer is over the gallery stays on its last frame.
-      stage.addEventListener("pointerenter", (event) => {
+      // Hold the gallery across the video, navigation and physics panel while the reader moves between them.
+      root.addEventListener("pointerenter", (event) => {
         if (event.pointerType === "mouse") hovering = true;
       });
-      stage.addEventListener("pointerleave", () => {
+      root.addEventListener("pointerleave", () => {
         hovering = false;
-        if (held) go(current + 1);
+        if (held) finishCurrent();
+      });
+
+      // Pin before the first input, including keyboard focus and touch drags.
+      const pinSlider = (event: Event) => {
+        if (event.target instanceof HTMLInputElement && event.target.matches(".tp-range")) pinned = true;
+      };
+      root.addEventListener("focusin", pinSlider);
+      root.addEventListener("pointerdown", pinSlider);
+      root.addEventListener("task-physics:input", () => {
+        pinned = true;
       });
 
       // Swipe on touch screens.
@@ -298,12 +333,15 @@ const initialPos = (index: number) => {
       // Only play while the gallery is on screen.
       new IntersectionObserver(
         (entries) => {
-          visible = entries.some((entry) => entry.isIntersecting);
+          const wasVisible = visible;
+          visible = entries.some((entry) => entry.intersectionRatio >= 0.35);
           if (!visible) {
             videos[current].pause();
             window.cancelAnimationFrame(frame);
-          } else {
-            playCurrent();
+          } else if (!wasVisible) {
+            shownAt = performance.now();
+            if (held) finishCurrent();
+            else playCurrent();
           }
         },
         { threshold: 0.35 },
@@ -321,7 +359,8 @@ const initialPos = (index: number) => {
   .tg {
     --w: min(720px, 64vw);
     margin-block: 1.25rem 2rem;
-    overflow: hidden;
+    /* Clip the side videos without letting touch focus scroll the gallery sideways. */
+    overflow: clip;
   }
 
   @media (max-width: 640px) {
@@ -559,7 +598,7 @@ const initialPos = (index: number) => {
   /* All captions share one grid cell, so switching tasks never shifts the page. */
   .tg-captions {
     display: grid;
-    max-width: 44rem;
+    max-width: 58rem;
     margin: 1.1rem auto 0;
     padding-inline: 1.5rem;
     text-align: center;
@@ -610,7 +649,8 @@ const initialPos = (index: number) => {
   }
 
   .tg-desc {
-    margin: 0.55rem 0 0;
+    max-width: 41rem;
+    margin: 0.55rem auto 0;
     color: rgb(63 63 70);
     font-size: 0.98rem;
     line-height: 1.625;

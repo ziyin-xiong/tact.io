@@ -1,0 +1,443 @@
+---
+// Under each TouchDexBench task: its key randomized physical property, with a slider over the training range
+// (and the out-of-distribution test values) and a schematic of what the property changes.
+// Data: src/data/task-physics.ts. Drawings and slider logic: src/lib/task-physics.ts.
+import { TASK_PHYSICS } from "../data/task-physics";
+import type { Prop } from "../data/task-physics";
+import { draw, fmt, sliderValue, toT } from "../lib/task-physics";
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const def = TASK_PHYSICS[slug];
+const uid = `tp-${slug}`;
+const first = def
+  ? draw(
+      slug,
+      Object.fromEntries(def.props.map((p) => [p.id, p.value])),
+      def.props,
+      uid,
+    )
+  : null;
+
+const pct = (p: Prop, v: number) => Math.min(100, Math.max(0, toT(p, v) * 100));
+const span = (p: Prop, a: number, b: number) =>
+  `left: ${pct(p, a)}%; width: ${pct(p, b) - pct(p, a)}%`;
+// The legend reads left to right like the track: the test range comes first when it lies below training.
+const oodFirst = (p: Prop) =>
+  p.ood !== undefined && (Array.isArray(p.ood) ? p.ood[0] : p.ood) < p.train[0];
+---
+
+{
+  def && first && (
+    <div
+      class="tp"
+      data-task-physics
+      data-slug={slug}
+      data-uid={uid}
+      data-props={JSON.stringify(def.props)}
+    >
+      <div class="tp-head">
+        <span class="tp-kicker">Randomized in training</span>
+        {def.chip && <span class="tp-chip">{def.chip}</span>}
+      </div>
+      <div class="tp-body">
+        <figure class="tp-figure">
+          <svg
+            class="tp-viz"
+            viewBox="0 0 360 220"
+            data-viz
+            role="img"
+            aria-label={`Schematic: ${def.props.map((p) => p.name).join(" and ")}`}
+            set:html={first.svg}
+          />
+          <figcaption>
+            Illustrative response · other properties fixed
+          </figcaption>
+        </figure>
+        <div class="tp-side">
+          <p class="tp-note">{def.note}</p>
+          {def.props.map((p) => (
+            <div class="tp-ctl">
+              <div class="tp-ctl-head">
+                <label class="tp-ctl-name" for={`${uid}-${p.id}`}>
+                  {p.name}
+                </label>
+                <output class="tp-val" data-val={p.id} for={`${uid}-${p.id}`}>
+                  {fmt(p, p.value)}
+                </output>
+              </div>
+              <div class="tp-track-wrap">
+                <div class="tp-track" aria-hidden="true">
+                  <span
+                    class="tp-train"
+                    style={span(p, p.train[0], p.train[1])}
+                  />
+                  {p.ood !== undefined &&
+                    (Array.isArray(p.ood) ? (
+                      <span
+                        class="tp-ood"
+                        style={span(p, p.ood[0], p.ood[1])}
+                      />
+                    ) : (
+                      <span
+                        class="tp-ood tp-ood-point"
+                        style={`left: ${pct(p, p.ood)}%`}
+                      />
+                    ))}
+                </div>
+                <input
+                  id={`${uid}-${p.id}`}
+                  class="tp-range"
+                  type="range"
+                  data-prop={p.id}
+                  min="0"
+                  max={p.steps ? p.steps.length - 1 : 1000}
+                  step="1"
+                  value={sliderValue(p, p.value)}
+                  aria-valuetext={fmt(p, p.value)}
+                />
+              </div>
+              <div
+                class="tp-legend"
+                data-ood-first={oodFirst(p) ? "true" : undefined}
+              >
+                <span class="tp-l-train">Training {p.labels.train}</span>
+                {p.labels.ood && (
+                  <span class="tp-l-ood">Test {p.labels.ood}</span>
+                )}
+              </div>
+            </div>
+          ))}
+          <p class="tp-live" data-live aria-live="polite">
+            {first.live}
+          </p>
+        </div>
+      </div>
+      <p class="tp-also">
+        <b>Also randomized:</b>{` ${def.also}`}
+      </p>
+    </div>
+  )
+}
+
+<script>
+  import { initTaskPhysics } from "../lib/task-physics";
+
+  initTaskPhysics();
+  document.addEventListener("astro:after-swap", initTaskPhysics);
+</script>
+
+<style is:global>
+  .tp {
+    --tp-ink: #262a44;
+    --tp-muted: #646a8a;
+    --tp-line: #d5dbef;
+    --tp-accent: #8c78d8;
+    --tp-sky: #0284c7;
+    --tp-good: #2f9a5a;
+    --tp-bad: #d6544a;
+    --tp-metal: #dfe3ec;
+    --tp-metal-dark: #9aa2b6;
+    --tp-bg: var(--tact-card);
+
+    margin: 1.1rem auto 0;
+    border: 1px solid var(--tact-line);
+    border-radius: 1rem;
+    background:
+      radial-gradient(
+        120% 90% at 0% 0%,
+        rgb(140 120 216 / 0.07),
+        transparent 60%
+      ),
+      radial-gradient(
+        100% 80% at 100% 100%,
+        rgb(2 132 199 / 0.05),
+        transparent 60%
+      ),
+      var(--tact-card);
+    box-shadow: 0 16px 36px -28px rgb(76 70 160 / 0.45);
+    padding: 0.95rem 1.15rem 0.9rem;
+    color: var(--tp-ink);
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      "Helvetica Neue",
+      Arial,
+      sans-serif;
+    text-align: left;
+  }
+
+  :root[data-theme="dark"] .tp {
+    --tp-ink: #e6e8f4;
+    --tp-muted: #a4aac6;
+    --tp-line: rgb(148 163 214 / 0.28);
+    --tp-accent: #b4a5f5;
+    --tp-sky: #38bdf8;
+    --tp-good: #5cc486;
+    --tp-bad: #f07a70;
+    --tp-metal: #c9cfdc;
+    --tp-metal-dark: #7d869b;
+    box-shadow: 0 16px 36px -28px rgb(0 0 0 / 0.8);
+  }
+
+  .tp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .tp-kicker {
+    color: var(--tact-emph);
+    font-size: 0.7rem;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .tp-chip {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tp-bad) 12%, transparent);
+    padding: 0.08rem 0.55rem;
+    color: var(--tp-bad);
+    font-size: 0.72rem;
+    font-weight: 650;
+  }
+
+  .tp-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+    align-items: center;
+  }
+
+  @media (min-width: 760px) {
+    .tp-body {
+      grid-template-columns: minmax(0, 23fr) minmax(0, 20fr);
+      gap: 1.4rem;
+    }
+  }
+
+  .tp-viz {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--tact-band) 55%, var(--tact-card));
+    font-family: inherit;
+  }
+
+  .tp-figure {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .tp-figure figcaption {
+    margin-top: 0.3rem;
+    color: var(--tp-muted);
+    font-size: 0.72rem;
+    text-align: center;
+  }
+
+  .tp-note {
+    margin: 0 0 0.75rem;
+    color: var(--tp-ink);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .tp-ctl + .tp-ctl {
+    margin-top: 0.7rem;
+  }
+
+  .tp-ctl-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .tp-ctl-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .tp-val {
+    color: var(--tact-emph);
+    font-size: 1.05rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp[data-outside="true"] .tp-val {
+    color: var(--tp-bad);
+  }
+
+  .tp-track-wrap {
+    position: relative;
+    height: 1.6rem;
+  }
+
+  .tp-track {
+    position: absolute;
+    top: 50%;
+    left: 0.575rem;
+    right: 0.575rem;
+    height: 0.5rem;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: var(--tp-line);
+    overflow: hidden;
+  }
+
+  .tp-train {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(
+      90deg,
+      var(--tact-brand-from),
+      var(--tact-brand-to)
+    );
+  }
+
+  .tp-ood {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--tp-bad) 0 3px,
+      transparent 3px 6px
+    );
+    opacity: 0.7;
+  }
+
+  .tp-ood-point {
+    width: 4px;
+    transform: translateX(-50%);
+    background: var(--tp-bad);
+    opacity: 0.9;
+  }
+
+  .tp-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .tp-range::-webkit-slider-runnable-track {
+    height: 100%;
+    background: transparent;
+  }
+
+  .tp-range::-moz-range-track {
+    background: transparent;
+  }
+
+  .tp-range::-webkit-slider-thumb {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: calc((1.6rem - 1.15rem) / 2);
+    border: 3px solid var(--tact-brand-from);
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 8px -2px rgb(60 50 140 / 0.6);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .tp-range::-moz-range-thumb {
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 3px solid var(--tact-brand-from);
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 8px -2px rgb(60 50 140 / 0.6);
+  }
+
+  .tp-range:focus-visible {
+    outline: 2px solid var(--tact-link);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+
+  .tp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2rem 0.8rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .tp-l-train {
+    color: var(--tact-emph);
+  }
+
+  .tp-legend[data-ood-first] .tp-l-ood {
+    order: -1;
+  }
+
+  .tp-l-ood {
+    color: var(--tp-bad);
+  }
+
+  .tp-live {
+    min-height: 2.6em;
+    margin: 0.75rem 0 0;
+    border-left: 3px solid var(--tp-accent);
+    padding: 0.1rem 0 0.1rem 0.6rem;
+    color: var(--tp-ink);
+    font-size: 0.82rem;
+    font-weight: 550;
+    line-height: 1.45;
+  }
+
+  .tp-also {
+    margin: 0.75rem 0 0;
+    border-top: 1px dashed var(--tact-line);
+    padding-top: 0.55rem;
+    color: var(--tp-muted);
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+
+  .tp-also b {
+    color: var(--tp-ink);
+    font-weight: 650;
+  }
+
+  /* cracks draw in when a shell first breaks */
+  .tp-cracks.is-new path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: tp-crack 0.45s ease-out forwards;
+  }
+
+  @keyframes tp-crack {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tp-cracks.is-new path {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+  }
+</style>
