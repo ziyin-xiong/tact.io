@@ -1,6 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
-import peg from "../assets/touchdexbench/peg-insertion.jpg";
+import tongs from "../assets/touchdexbench/tongs-grasp.jpg";
 import robot from "../assets/real/featured-touch.jpg";
 import { COLORS } from "../data/results";
 import "../styles/research.css";
@@ -9,8 +9,9 @@ const teachers = [
   {
     id: "touch",
     label: "Touch teacher",
-    input: "Contact depth or 3-axis force",
-    description: "Local contact information from 206 whole-hand taxels.",
+    input: "Contact depth (D)",
+    description:
+      "The Tongs teacher uses depth from 206 taxels to stabilize one tool arm and push the other with a finger.",
     auxiliary:
       "Predict the next joint and tactile observations, and estimate object position and velocity during contact.",
     color: COLORS.touch,
@@ -21,7 +22,7 @@ const teachers = [
     label: "Object-state teacher",
     input: "Privileged object state",
     description:
-      "Object pose, velocity, geometry, physical properties and target offsets from simulation.",
+      "Tool pose, velocity, hinge opening, and task-specific physical parameters from simulation.",
     auxiliary: "Predict the next joint observation.",
     color: COLORS.obj,
     icon: "ri:shape-line",
@@ -73,13 +74,13 @@ const teachers = [
       </header>
       <figure class="tact-example">
         <img
-          src={peg.src}
-          alt="Simulated hand holding a peg during TouchDexBench peg insertion"
-          width={peg.width}
-          height={peg.height}
+          src={tongs.src}
+          alt="Simulated hand grasping tongs during the TouchDexBench articulation task"
+          width={tongs.width}
+          height={tongs.height}
           loading="lazy"
         />
-        <figcaption>Peg insertion · input illustration</figcaption>
+        <figcaption>Tongs · input illustration</figcaption>
         <div class="tact-image-focus" data-touch-view aria-hidden="true">
           <span class="tact-contact-point tact-point-a"></span>
           <span class="tact-contact-point tact-point-b"></span>
@@ -275,7 +276,7 @@ const teachers = [
       </p>
     </div>
     <a href="#real-world" class="tact-deploy-link"
-      >Real-world trials <Icon name="ri:arrow-right-line" /></a
+      >Real-world peg trials <Icon name="ri:arrow-right-line" /></a
     >
   </div>
 </section>
@@ -465,7 +466,7 @@ const teachers = [
   .tact-example figcaption {
     position: absolute;
     left: 0.45rem;
-    bottom: 0.42rem;
+    top: 0.42rem;
     font-size: 0.65rem;
     color: white;
     background: rgb(26 35 54 / 0.75);
@@ -480,6 +481,7 @@ const teachers = [
   }
   .tact-contact-point {
     position: absolute;
+    transform: translate(-50%, -50%);
     width: 9px;
     height: 9px;
     border-radius: 50%;
@@ -489,26 +491,39 @@ const teachers = [
       0 0 14px 3px rgb(255 177 97 / 0.7);
   }
   .tact-point-a {
-    left: 45%;
-    top: 32%;
+    left: 42%;
+    top: 61.6%;
   }
   .tact-point-b {
-    left: 48%;
-    top: 42%;
+    left: 35.5%;
+    top: 57.6%;
   }
   .tact-point-c {
-    left: 43%;
-    top: 48%;
+    left: 53.9%;
+    top: 65.6%;
   }
   .tact-object-box {
     position: absolute;
-    top: 35%;
-    bottom: 6%;
-    left: 39%;
-    right: 45%;
+    top: 54.2%;
+    left: 12%;
+    width: 67%;
+    height: 26%;
+    transform: rotate(-12deg);
     border: 2px dashed #6fc7f5;
     background: rgb(2 132 199 / 0.12);
     border-radius: 0.3rem;
+  }
+  .tact-object-box::after {
+    content: "";
+    position: absolute;
+    right: 2%;
+    top: 50%;
+    width: 0.8rem;
+    height: 0.8rem;
+    transform: translateY(-50%);
+    border: 2px solid #6fc7f5;
+    border-radius: 50%;
+    background: rgb(2 132 199 / 0.14);
   }
   .tact-inputs {
     display: grid;
