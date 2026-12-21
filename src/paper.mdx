@@ -22,6 +22,7 @@ import PaperSummary from "./components/PaperSummary.astro";
 import Video from "./components/Video.astro";
 import TaskGallery from "./components/TaskGallery.astro";
 import ResultsExplorer from "./components/ResultsExplorer.astro";
+import RealWorld from "./components/RealWorld.astro";
 import Wide from "./components/Wide.astro";
 
 {/*
@@ -65,6 +66,14 @@ import demoVideo from "./assets/demo_video.mp4";
       children: [
         { label: "Touch vs. Proprioception", href: "#results-touch" },
         { label: "Touch-Taught Students", href: "#results-transfer" },
+      ],
+    },
+    {
+      label: "Real World",
+      href: "#real-world",
+      children: [
+        { label: "Side by Side", href: "#real-world-compare" },
+        { label: "All 90 Trials", href: "#real-world-trials" },
       ],
     },
     { label: "BibTeX", href: "#bibtex" },
@@ -262,6 +271,42 @@ TACT distills each tactile teacher into a proprioception-only student, then refi
 <Wide>
   <div class="mx-auto max-w-6xl px-2">
     <ResultsExplorer block="transfer" />
+  </div>
+</Wide>
+
+<div id="real-world" class="scroll-mt-24"></div>
+
+## Real-World Experiments
+
+TACT students observe only proprioception, so they run on a real robot without tactile sensors, tactile sim-to-real alignment, or real-world fine-tuning. We deploy them zero-shot for blind peg insertion on a Franka Panda arm with a Wuji Hand 2. The hand holds a 200 mm peg upright by its fingertips, with its lower end resting on a block whose hole lies about 15 mm away. Neither the peg's pose in the hand nor the hole's pose is calibrated, so the policy has to find the hole through contact. The tactile and object-state teachers are matched in simulation (96.5% vs. 96.9%), yet the touch-taught student succeeds in **19 of 30** real trials, against 11 for the object-state student and 6 for proprioceptive RL trained with the same budget, the same ordering as in both simulators.
+
+<Wide>
+  <div class="mx-auto max-w-6xl px-2">
+    <RealWorld part="summary" />
+  </div>
+</Wide>
+
+<div id="real-world-compare" class="scroll-mt-24"></div>
+
+### Side by Side
+
+Touch → P searches through contact, aligns the peg over the hole and inserts it in under a second. Obj. → P drifts away from the hole and stalls at its rim, and P-RL tilts the peg until it slides off the block.
+
+<Wide>
+  <div class="mx-auto max-w-6xl px-2">
+    <RealWorld part="compare" />
+  </div>
+</Wide>
+
+<div id="real-world-trials" class="scroll-mt-24"></div>
+
+### All 90 Trials
+
+Every real-robot trial, cropped around the block and synced at the moment the robot starts moving. Click a trial to watch it on its own.
+
+<Wide>
+  <div class="mx-auto max-w-6xl px-2">
+    <RealWorld part="trials" />
   </div>
 </Wide>
 

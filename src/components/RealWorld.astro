@@ -1,0 +1,1561 @@
+---
+// Real-world section, in three parts placed under their own headings in paper.mdx:
+//   summary: the rig (annotated photo) and success in Genesis, MuJoCo and on the real robot;
+//   compare: the three rollouts of the paper figure, played in sync with their phases;
+//   trials:  all 90 real-robot trials, one tiled video per policy; click a trial to watch it alone.
+// Data: src/data/real.ts. Clips: src/assets/real/, made by scripts/real_world_clips.py.
+import { Icon } from "astro-icon/components";
+import type { ImageMetadata } from "astro";
+import { FEATURED, REAL_POLICIES, SIM_TO_REAL, TRIALS } from "../data/real";
+import type { PolicyId } from "../data/real";
+
+interface Props {
+  part: "summary" | "compare" | "trials";
+}
+
+const { part } = Astro.props;
+
+const videos = import.meta.glob<string>("../assets/real/*.mp4", {
+  eager: true,
+  import: "default",
+});
+const images = import.meta.glob<ImageMetadata>("../assets/real/*.jpg", {
+  eager: true,
+  import: "default",
+});
+const trialVideos = import.meta.glob<string>("../assets/real/trials/*.mp4", {
+  eager: true,
+  import: "default",
+});
+
+const pick = <T,>(files: Record<string, T>, name: string): T => {
+  const key = Object.keys(files).find((path) => path.endsWith(`/${name}`));
+  if (!key)
+    throw new Error(
+      `RealWorld: missing src/assets/real/…/${name} (run scripts/real_world_clips.py)`,
+    );
+  return files[key];
+};
+
+const policy = (id: PolicyId) => REAL_POLICIES.find((p) => p.id === id)!;
+const pct = (v: number) => `${v.toFixed(1).replace(/\.0$/, "")}%`;
+
+/* ---------- summary ---------- */
+
+const setup = pick(images, "setup.jpg");
+// Callouts on the setup photo: the point (photo px, 1600x900) and the label's vertical position (% of the height).
+const LABEL_X = 63;
+const callouts = [
+  { text: "Franka Panda arm", x: 700, y: 235, ly: 12 },
+  {
+    text: "Wuji Hand 2, with soft pads the simulated hand lacks",
+    x: 842,
+    y: 470,
+    ly: 33,
+  },
+  {
+    text: "200 mm peg, held upright by the fingertips",
+    x: 926,
+    y: 560,
+    ly: 55,
+  },
+  {
+    text: "Hole ≈15 mm away; peg and hole poses not calibrated",
+    x: 955,
+    y: 700,
+    ly: 81,
+  },
+];
+const facts = [
+  "Zero-shot: no real-world fine-tuning",
+  "No tactile sensors",
+  "Policy sees only joints + goal",
+];
+
+const yTicks = [0, 25, 50, 75, 100];
+const teacher = (SIM_TO_REAL.teachers.touch + SIM_TO_REAL.teachers.obj) / 2;
+
+/* ---------- compare ---------- */
+
+const [w0, w1] = TRIALS.featured.window;
+const span = w1 - w0;
+const at = (t: number) => ((t - w0) / span) * 100;
+const featured = FEATURED.map((row) => {
+  const p = policy(row.policy);
+  const last = row.phases[row.phases.length - 1];
+  return {
+    ...row,
+    p,
+    video: pick(videos, `featured-${row.policy}.mp4`),
+    poster: pick(images, `featured-${row.policy}.jpg`).src,
+    outcomeAt: last.from,
+    segments: [
+      { label: "Start", from: w0, to: 0, kind: "wait" },
+      ...row.phases,
+    ].map((s) => ({
+      ...s,
+      left: at(s.from),
+      width: at(s.to) - at(s.from),
+    })),
+  };
+});
+const ticks = [0, 1, 2, 3];
+
+/* ---------- trials ---------- */
+
+const { cols, rows, duration } = TRIALS.mosaic;
+const bands = REAL_POLICIES.map((p) => {
+  const trials = TRIALS.policies[p.id];
+  const wins = trials.filter((t) => t.ok).length;
+  return {
+    p,
+    wins,
+    total: trials.length,
+    mosaic: pick(videos, `mosaic-${p.id}.mp4`),
+    poster: pick(images, `mosaic-${p.id}.jpg`).src,
+    trials: trials.map((t) => ({
+      ...t,
+      src: pick(trialVideos, `${t.id}.mp4`),
+    })),
+  };
+});
+const totalTrials = bands.reduce((s, b) => s + b.total, 0);
+const totalWins = bands.reduce((s, b) => s + b.wins, 0);
+---
+
+{
+  part === "summary" && (
+    <section
+      class="rw rw-summary not-prose"
+      data-rw-summary
+      data-intro="pending"
+      aria-label="Real-robot setup and success rates"
+    >
+      <figure class="rw-setup">
+        <div class="rw-setup-media">
+          <img
+            src={setup.src}
+            width={setup.width}
+            height={setup.height}
+            loading="lazy"
+            decoding="async"
+            alt="The real-robot setup: a Franka Panda arm with a Wuji Hand 2 holds a red 3D-printed peg upright on a red block."
+          />
+          <svg
+            class="rw-setup-lines"
+            viewBox="0 0 1600 900"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {callouts.map((c) => (
+              <g>
+                <line
+                  x1={c.x}
+                  y1={c.y}
+                  x2={(LABEL_X / 100) * 1600 - 4}
+                  y2={(c.ly / 100) * 900}
+                />
+                <circle cx={c.x} cy={c.y} r="9" />
+              </g>
+            ))}
+          </svg>
+          {callouts.map((c) => (
+            <span class="rw-callout" style={`left: ${LABEL_X}%; top: ${c.ly}%`}>
+              {c.text}
+            </span>
+          ))}
+        </div>
+        <figcaption class="rw-facts">
+          {facts.map((f) => (
+            <span class="rw-fact">
+              <Icon name="ri:checkbox-circle-fill" aria-hidden="true" />
+              {f}
+            </span>
+          ))}
+        </figcaption>
+      </figure>
+
+      <div class="rw-chart">
+        <div class="rw-chart-head">
+          <span class="rw-card-title">Success, simulation → real robot</span>
+          <span class="rw-legend">
+            {REAL_POLICIES.map((p) => (
+              <span class="rw-legend-item">
+                <span class="rw-swatch" style={`--soft: ${p.soft}`} />
+                {p.label}
+              </span>
+            ))}
+          </span>
+        </div>
+        <div
+          class="rw-plot"
+          role="img"
+          aria-label={SIM_TO_REAL.settings
+            .map(
+              (s, i) =>
+                `${s.label}: ` +
+                REAL_POLICIES.map(
+                  (p) => `${p.label} ${pct(SIM_TO_REAL.success[p.id][i])}`,
+                ).join(", "),
+            )
+            .join(". ")}
+        >
+          <div class="rw-yaxis" aria-hidden="true">
+            {yTicks.map((t) => (
+              <span style={`bottom: ${t}%`}>{t}</span>
+            ))}
+          </div>
+          <div class="rw-groups" aria-hidden="true">
+            <div class="rw-gridlayer">
+              {yTicks.map((t) => (
+                <span class="rw-grid" style={`bottom: ${t}%`} />
+              ))}
+            </div>
+            {SIM_TO_REAL.settings.map((s, i) => (
+              <div class:list={["rw-group", { "is-real": s.id === "real" }]}>
+                <div class="rw-bars">
+                  {s.id === "genesis" && (
+                    <span class="rw-teacher" style={`bottom: ${teacher}%`}>
+                      <span>teachers ≈ 97%</span>
+                    </span>
+                  )}
+                  {REAL_POLICIES.map((p, j) => {
+                    const v = SIM_TO_REAL.success[p.id][i];
+                    return (
+                      <div class="rw-col">
+                        <span
+                          class="rw-bar"
+                          style={`height: ${v}%; --soft: ${p.soft}; --c: ${p.color}; --d: ${i * 160 + j * 70}ms`}
+                        />
+                        <span class="rw-val" style={`bottom: ${v}%`}>
+                          {s.id === "real" ? (
+                            <b>{`${SIM_TO_REAL.real[p.id]}/30`}</b>
+                          ) : (
+                            v.toFixed(1).replace(/\.0$/, "")
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div class="rw-group-label">
+                  <b>{s.label}</b>
+                  <span>{s.kind}</span>
+                  <span>{s.count}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+{
+  part === "compare" && (
+    <section
+      class="rw rw-compare not-prose"
+      data-rw-compare
+      data-from={w0}
+      data-to={w1}
+      aria-label="Three real-robot rollouts played in sync"
+    >
+      <div class="rw-controls">
+        <button
+          class="rw-btn rw-btn-main"
+          type="button"
+          data-play
+          aria-label="Play"
+        >
+          <Icon name="ri:play-fill" class="rw-i-play" aria-hidden="true" />
+          <Icon name="ri:pause-fill" class="rw-i-pause" aria-hidden="true" />
+        </button>
+        <button class="rw-btn" type="button" data-restart aria-label="Restart">
+          <Icon name="ri:restart-line" aria-hidden="true" />
+        </button>
+        <div class="rw-seg" role="group" aria-label="Playback speed">
+          {[
+            [1, "1×"],
+            [0.5, "½×"],
+            [0.25, "¼×"],
+          ].map(([rate, label]) => (
+            <button
+              type="button"
+              class="rw-seg-btn"
+              data-rate={rate}
+              aria-pressed={rate === 0.5 ? "true" : "false"}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span class="rw-clock" aria-hidden="true">
+          <b data-clock>−0.40</b> s from motion onset
+        </span>
+      </div>
+
+      <div class="rw-compare-grid">
+        {featured.map((row) => (
+          <figure
+            class="rw-feat"
+            data-row
+            data-outcome-at={row.outcomeAt}
+            style={`--c: ${row.p.color}; --soft: ${row.p.soft}; --ring: var(${row.ok ? "--rw-ok" : "--rw-bad"})`}
+          >
+            <div class="rw-feat-media">
+              <video
+                src={row.video}
+                poster={row.poster}
+                muted
+                playsinline
+                preload="auto"
+                aria-label={`${row.p.label} rollout`}
+              />
+              <span class="rw-tag">{row.p.label}</span>
+              <span
+                class="rw-outcome"
+                data-ok={row.ok ? "true" : "false"}
+                data-outcome
+              >
+                <Icon
+                  name={row.ok ? "ri:check-line" : "ri:close-line"}
+                  aria-hidden="true"
+                />
+                {row.outcome}
+              </span>
+            </div>
+            <figcaption class="rw-phase">
+              <span class="rw-phase-now" data-phase-now aria-live="off">
+                Start
+              </span>
+              <div
+                class="rw-track"
+                data-track
+                role="slider"
+                tabindex="0"
+                aria-label={`Seek (${row.p.label})`}
+                aria-valuemin={w0}
+                aria-valuemax={w1}
+                aria-valuenow={w0}
+              >
+                {row.segments.map((s) => (
+                  <span
+                    class="rw-segment"
+                    data-kind={s.kind}
+                    data-label={s.label}
+                    data-from={s.from}
+                    data-to={s.to}
+                    style={`left: ${s.left}%; width: ${s.width}%`}
+                    title={s.label}
+                  />
+                ))}
+                <span class="rw-playhead" data-playhead />
+              </div>
+              <div class="rw-ticks" aria-hidden="true">
+                {ticks.map((t) => (
+                  <span style={`left: ${at(t)}%`}>{t} s</span>
+                ))}
+              </div>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <p class="rw-note">
+        The three rollouts of the paper figure, cropped around the block and
+        synced at motion onset. Drag along a timeline to scrub.
+      </p>
+    </section>
+  )
+}
+
+{
+  part === "trials" && (
+    <section
+      class="rw rw-trials not-prose"
+      data-rw-trials
+      data-filter="all"
+      aria-label={`All ${totalTrials} real-robot trials`}
+    >
+      <div class="rw-trials-head">
+        <div class="rw-seg" role="group" aria-label="Show trials">
+          <button
+            type="button"
+            class="rw-seg-btn"
+            data-filter-btn="all"
+            aria-pressed="true"
+          >
+            All {totalTrials}
+          </button>
+          <button
+            type="button"
+            class="rw-seg-btn"
+            data-filter-btn="ok"
+            aria-pressed="false"
+          >
+            <Icon name="ri:check-line" aria-hidden="true" />
+            {`Successes (${totalWins})`}
+          </button>
+          <button
+            type="button"
+            class="rw-seg-btn"
+            data-filter-btn="fail"
+            aria-pressed="false"
+          >
+            <Icon name="ri:close-line" aria-hidden="true" />
+            {`Failures (${totalTrials - totalWins})`}
+          </button>
+        </div>
+        <button
+          class="rw-btn rw-btn-text"
+          type="button"
+          data-play-all
+          data-playing="true"
+        >
+          <Icon name="ri:pause-fill" class="rw-i-pause" aria-hidden="true" />
+          <Icon name="ri:play-fill" class="rw-i-play" aria-hidden="true" />
+          <span data-play-all-label>Pause all</span>
+        </button>
+      </div>
+
+      {bands.map((b) => (
+        <div class="rw-band" style={`--c: ${b.p.color}; --soft: ${b.p.soft}`}>
+          <div class="rw-band-head">
+            <span class="rw-tag rw-tag-inline">{b.p.label}</span>
+            <span class="rw-band-long">{b.p.long}</span>
+            <span class="rw-score">
+              <b>{b.wins}</b>/{b.total} succeeded
+            </span>
+            <span class="rw-meter" aria-hidden="true">
+              <span style={`width: ${(b.wins / b.total) * 100}%`} />
+            </span>
+          </div>
+          <div class="rw-mosaic-wrap">
+            <div class="rw-mosaic" style={`--cols: ${cols}; --rows: ${rows}`}>
+              <video
+                data-mosaic
+                src={b.mosaic}
+                poster={b.poster}
+                muted
+                playsinline
+                loop
+                preload="none"
+                aria-hidden="true"
+                data-duration={duration}
+              />
+              <div class="rw-cells">
+                {b.trials.map((t) => (
+                  <button
+                    type="button"
+                    class="rw-cell"
+                    data-ok={t.ok ? "true" : "false"}
+                    data-src={t.src}
+                    data-policy={b.p.label}
+                    data-n={t.n}
+                    data-total={b.total}
+                    aria-label={`${b.p.label}, trial ${t.n} of ${b.total}: ${t.ok ? "success" : "failure"}. Play.`}
+                  >
+                    <span class="rw-cell-mark" aria-hidden="true">
+                      {t.ok ? "✓" : "✕"}
+                    </span>
+                    <span class="rw-cell-n" aria-hidden="true">
+                      #{t.n}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+
+      <p class="rw-note">
+        Successes first, then failures; #k is the order in which the trials were
+        run. Each clip starts 0.4 s before the robot moves and plays in real
+        time.
+      </p>
+
+      <dialog class="rw-lb" data-lightbox aria-label="Trial video">
+        <div class="rw-lb-card">
+          <div class="rw-lb-head">
+            <span class="rw-tag rw-tag-inline" data-lb-policy />
+            <span class="rw-lb-title" data-lb-title />
+            <span class="rw-lb-result" data-lb-result />
+            <button
+              class="rw-btn rw-lb-close"
+              type="button"
+              data-lb-close
+              aria-label="Close"
+            >
+              <Icon name="ri:close-line" aria-hidden="true" />
+            </button>
+          </div>
+          <video
+            class="rw-lb-video"
+            data-lb-video
+            muted
+            playsinline
+            loop
+            controls
+          />
+          <div class="rw-lb-foot">
+            <button
+              class="rw-btn"
+              type="button"
+              data-lb-prev
+              aria-label="Previous trial"
+            >
+              <Icon name="ri:arrow-left-s-line" aria-hidden="true" />
+            </button>
+            <div class="rw-seg" role="group" aria-label="Playback speed">
+              <button
+                type="button"
+                class="rw-seg-btn"
+                data-lb-rate="1"
+                aria-pressed="true"
+              >
+                1×
+              </button>
+              <button
+                type="button"
+                class="rw-seg-btn"
+                data-lb-rate="0.5"
+                aria-pressed="false"
+              >
+                ½×
+              </button>
+            </div>
+            <button
+              class="rw-btn"
+              type="button"
+              data-lb-next
+              aria-label="Next trial"
+            >
+              <Icon name="ri:arrow-right-s-line" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </section>
+  )
+}
+
+<script>
+  import { initRealWorld } from "../lib/real-world";
+
+  initRealWorld();
+  document.addEventListener("astro:after-swap", initRealWorld);
+</script>
+
+<style is:global>
+  .rw {
+    --rw-ink: #1f2238;
+    --rw-muted: #5d6280;
+    --rw-grid: #d9def3;
+    --rw-axis: #a3aac8;
+    --rw-ok: #2f9a5a;
+    --rw-ok-soft: #8fd1a6;
+    --rw-bad: #d6544a;
+    --rw-bad-soft: #f0a49c;
+    --rw-search: #8a9bb8;
+    --rw-align: #4aa3d8;
+    --seg-wait: var(--rw-axis);
+    --seg-search: var(--rw-search);
+    --seg-align: var(--rw-align);
+    --seg-good: var(--rw-ok);
+    --seg-bad: var(--rw-bad);
+    --rw-sans:
+      ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+
+    position: relative;
+    margin-block: 1.5rem 0.5rem;
+    border: 1px solid var(--tact-line);
+    border-radius: 1.1rem;
+    background:
+      radial-gradient(
+        120% 80% at 0% 0%,
+        rgb(140 120 216 / 0.07),
+        transparent 60%
+      ),
+      radial-gradient(
+        100% 80% at 100% 100%,
+        rgb(2 132 199 / 0.06),
+        transparent 60%
+      ),
+      var(--tact-card);
+    box-shadow: 0 18px 40px -28px rgb(76 70 160 / 0.45);
+    padding: 1.25rem 1.5rem 1.3rem;
+    color: var(--rw-ink);
+    font-family: var(--rw-sans);
+  }
+
+  :root[data-theme="dark"] .rw {
+    --rw-ink: #e6e8f4;
+    --rw-muted: #a4aac6;
+    --rw-grid: rgb(148 163 214 / 0.2);
+    --rw-axis: #56608a;
+    --rw-ok: #5cc486;
+    --rw-bad: #f07a70;
+    box-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.8);
+  }
+
+  .rw-card-title {
+    color: var(--rw-ink);
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .rw-note {
+    margin: 0.85rem 0 0;
+    color: var(--rw-muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    text-align: center;
+  }
+
+  .rw-tag {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    border-radius: 0.45rem;
+    background: rgb(255 255 255 / 0.86);
+    padding: 0.18rem 0.5rem;
+    color: var(--c);
+    font-size: 0.8rem;
+    font-weight: 750;
+    line-height: 1.25;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 0 0 1.5px var(--c),
+      0 4px 10px -6px rgb(0 0 0 / 0.4);
+    backdrop-filter: blur(4px);
+  }
+
+  .rw-tag-inline {
+    position: static;
+    background: color-mix(in srgb, var(--soft) 22%, var(--tact-card));
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent);
+    backdrop-filter: none;
+  }
+
+  :root[data-theme="dark"] .rw-tag-inline {
+    color: var(--soft);
+  }
+
+  /* ---------- buttons ---------- */
+
+  .rw-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 1px solid var(--tact-line);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.65);
+    color: var(--rw-muted);
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease,
+      background 0.15s ease;
+  }
+
+  .rw-btn:hover {
+    border-color: var(--tact-heading);
+    color: var(--tact-emph);
+  }
+
+  .rw-btn-main {
+    border-color: transparent;
+    background: linear-gradient(
+      120deg,
+      var(--tact-brand-from),
+      var(--tact-brand-to)
+    );
+    color: white;
+    box-shadow: 0 4px 14px -6px rgb(99 91 200 / 0.7);
+  }
+
+  .rw-btn-main:hover {
+    color: white;
+    filter: brightness(1.06);
+  }
+
+  .rw-btn-text {
+    width: auto;
+    padding-inline: 0.8rem 0.95rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .rw-btn-text svg {
+    font-size: 1rem;
+  }
+
+  :root[data-theme="dark"] .rw-btn {
+    background: rgb(255 255 255 / 0.04);
+  }
+
+  :root[data-theme="dark"] .rw-btn-main {
+    background: linear-gradient(
+      120deg,
+      var(--tact-brand-from),
+      var(--tact-brand-to)
+    );
+    color: #0b1120;
+  }
+
+  .rw .rw-i-pause,
+  .rw[data-playing="true"] .rw-i-play,
+  .rw [data-playing="true"] > .rw-i-play {
+    display: none;
+  }
+
+  .rw[data-playing="true"] .rw-i-pause,
+  .rw [data-playing="true"] > .rw-i-pause {
+    display: block;
+  }
+
+  .rw-seg {
+    display: inline-flex;
+    border: 1px solid var(--tact-line);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.65);
+    padding: 2px;
+  }
+
+  :root[data-theme="dark"] .rw-seg {
+    background: rgb(255 255 255 / 0.04);
+  }
+
+  .rw-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 999px;
+    padding: 0.26rem 0.8rem;
+    color: var(--rw-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background 0.15s ease;
+  }
+
+  .rw-seg-btn:hover {
+    color: var(--tact-emph);
+  }
+
+  .rw-seg-btn[aria-pressed="true"] {
+    background: linear-gradient(
+      120deg,
+      var(--tact-brand-from),
+      var(--tact-brand-to)
+    );
+    color: white;
+    box-shadow: 0 3px 10px -5px rgb(99 91 200 / 0.7);
+  }
+
+  :root[data-theme="dark"] .rw-seg-btn[aria-pressed="true"] {
+    color: #0b1120;
+  }
+
+  .rw-btn:focus-visible,
+  .rw-seg-btn:focus-visible,
+  .rw-track:focus-visible,
+  .rw-cell:focus-visible {
+    outline: 2px solid var(--tact-link);
+    outline-offset: 2px;
+  }
+
+  /* ---------- summary: setup photo + chart ---------- */
+
+  .rw-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+  }
+
+  @media (min-width: 960px) {
+    .rw-summary {
+      grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+      gap: 2rem;
+      align-items: center;
+    }
+  }
+
+  .rw-setup {
+    margin: 0;
+  }
+
+  .rw-setup-media {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.8rem;
+    background: #1a1d26;
+    box-shadow: 0 10px 26px -18px rgb(30 30 70 / 0.7);
+  }
+
+  .rw-setup-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .rw-setup-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .rw-setup-lines line {
+    stroke: rgb(255 255 255 / 0.9);
+    stroke-width: 1.4;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.6));
+  }
+
+  .rw-setup-lines circle {
+    fill: white;
+    stroke: var(--tact-heading);
+    stroke-width: 2.4;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rw-callout {
+    position: absolute;
+    max-width: 35%;
+    transform: translateY(-50%);
+    border-radius: 0.45rem;
+    background: rgb(18 22 40 / 0.74);
+    padding: 0.22rem 0.5rem;
+    color: white;
+    font-size: 0.74rem;
+    font-weight: 550;
+    line-height: 1.25;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    backdrop-filter: blur(4px);
+  }
+
+  @media (max-width: 640px) {
+    .rw-callout {
+      max-width: 36%;
+      padding: 0.12rem 0.32rem;
+      font-size: 0.56rem;
+    }
+  }
+
+  .rw-facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+  }
+
+  .rw-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 1px solid var(--tact-line);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tact-heading) 7%, var(--tact-card));
+    padding: 0.2rem 0.65rem 0.2rem 0.45rem;
+    color: var(--rw-ink);
+    font-size: 0.76rem;
+    font-weight: 550;
+  }
+
+  .rw-fact svg {
+    color: var(--tact-heading);
+    font-size: 0.95rem;
+  }
+
+  .rw-chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3rem 1rem;
+    margin-bottom: 1.6rem;
+  }
+
+  .rw-legend {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.8rem;
+    color: var(--rw-ink);
+    font-size: 0.76rem;
+  }
+
+  .rw-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+  }
+
+  .rw-swatch {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 3px;
+    background: var(--soft);
+  }
+
+  .rw-plot {
+    --h: 14.5rem;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .rw-yaxis {
+    position: relative;
+    height: var(--h);
+    color: var(--rw-muted);
+    font-size: 0.68rem;
+  }
+
+  .rw-yaxis span {
+    position: absolute;
+    right: 0.45rem;
+    transform: translateY(50%);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rw-groups {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .rw-gridlayer {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: var(--h);
+    pointer-events: none;
+  }
+
+  .rw-grid {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--rw-grid);
+  }
+
+  .rw-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .rw-group.is-real::before {
+    content: "";
+    position: absolute;
+    inset: -1.2rem -0.3rem -0.2rem;
+    z-index: 0;
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--tact-heading) 10%, transparent);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--tact-heading) 30%, transparent);
+  }
+
+  .rw-bars {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 0.3rem;
+    height: var(--h);
+    border-bottom: 1px solid var(--rw-axis);
+    padding-inline: 0.35rem;
+  }
+
+  .rw-col {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .rw-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: min(100%, 3.2rem);
+    margin-inline: auto;
+    border-radius: 3px 3px 0 0;
+    background: var(--soft);
+    transform-origin: center bottom;
+  }
+
+  .rw-val {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    transform: translate(-50%, -0.2rem);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--tact-card) 88%, transparent);
+    padding: 0 3px;
+    line-height: 1.25;
+    color: var(--rw-muted);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .rw-val b {
+    color: var(--rw-ink);
+    font-size: 0.76rem;
+  }
+
+  .rw-teacher {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    border-top: 1.5px dashed var(--rw-muted);
+    pointer-events: none;
+  }
+
+  .rw-teacher span {
+    position: absolute;
+    left: 0.2rem;
+    bottom: 0.1rem;
+    color: var(--rw-muted);
+    font-size: 0.66rem;
+    font-style: italic;
+    white-space: nowrap;
+  }
+
+  .rw-group-label {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 0.4rem;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .rw-group-label b {
+    font-size: 0.8rem;
+  }
+
+  .rw-group-label span {
+    color: var(--rw-muted);
+    font-size: 0.66rem;
+  }
+
+  /* first view: bars grow (as in Results) */
+  .rw[data-intro="pending"] .rw-bar {
+    transform: scaleY(0);
+  }
+
+  .rw[data-intro="pending"] .rw-val,
+  .rw[data-intro="pending"] .rw-teacher {
+    opacity: 0;
+  }
+
+  .rw[data-intro="run"] .rw-bar {
+    transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms);
+  }
+
+  .rw[data-intro="run"] .rw-val,
+  .rw[data-intro="run"] .rw-teacher {
+    transition: opacity 0.5s ease 0.85s;
+  }
+
+  /* ---------- compare: three synced rollouts ---------- */
+
+  .rw-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .rw-clock {
+    min-width: 11.5rem;
+    color: var(--rw-muted);
+    font-size: 0.78rem;
+  }
+
+  .rw-clock b {
+    display: inline-block;
+    min-width: 2.8rem;
+    color: var(--rw-ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .rw-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (max-width: 720px) {
+    .rw-compare-grid {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 24rem;
+      margin-inline: auto;
+    }
+  }
+
+  .rw-feat {
+    margin: 0;
+  }
+
+  .rw-feat-media {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.8rem;
+    background: #1a1d26;
+    aspect-ratio: 1;
+    box-shadow:
+      0 0 0 2px transparent,
+      0 10px 26px -18px rgb(30 30 70 / 0.7);
+    transition: box-shadow 0.3s ease;
+  }
+
+  .rw-feat[data-done="true"] .rw-feat-media {
+    box-shadow:
+      0 0 0 2.5px var(--ring),
+      0 10px 26px -18px rgb(30 30 70 / 0.7);
+  }
+
+  .rw-feat-media video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .rw-outcome {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem 0.2rem 0.4rem;
+    color: white;
+    font-size: 0.78rem;
+    font-weight: 700;
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.92);
+    transition:
+      opacity 0.25s ease,
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.5);
+  }
+
+  .rw-outcome[data-ok="true"] {
+    background: var(--rw-ok);
+  }
+
+  .rw-outcome[data-ok="false"] {
+    background: var(--rw-bad);
+  }
+
+  .rw-feat[data-done="true"] .rw-outcome {
+    opacity: 1;
+    transform: none;
+  }
+
+  .rw-phase {
+    margin-top: 0.55rem;
+  }
+
+  .rw-phase-now {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.3rem;
+    color: var(--rw-ink);
+    font-size: 0.8rem;
+    font-weight: 650;
+  }
+
+  .rw-phase-now::before {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--now, var(--rw-axis));
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--now, var(--rw-axis)) 25%, transparent);
+  }
+
+  .rw-track {
+    position: relative;
+    height: 0.6rem;
+    margin-top: 0.3rem;
+    border-radius: 999px;
+    background: var(--rw-grid);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .rw-segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-right: 1.5px solid var(--tact-card);
+    background: var(--seg);
+    opacity: 0.38;
+    transition: opacity 0.15s ease;
+  }
+
+  .rw-segment:first-of-type {
+    border-radius: 999px 0 0 999px;
+  }
+
+  .rw-segment:last-of-type {
+    border-right: 0;
+    border-radius: 0 999px 999px 0;
+  }
+
+  .rw-segment[data-active="true"] {
+    opacity: 1;
+  }
+
+  .rw-segment[data-past="true"] {
+    opacity: 0.75;
+  }
+
+  .rw-segment[data-kind="wait"] {
+    --seg: var(--seg-wait);
+  }
+
+  .rw-segment[data-kind="search"] {
+    --seg: var(--seg-search);
+  }
+
+  .rw-segment[data-kind="align"] {
+    --seg: var(--seg-align);
+  }
+
+  .rw-segment[data-kind="good"] {
+    --seg: var(--seg-good);
+  }
+
+  .rw-segment[data-kind="bad"] {
+    --seg: var(--seg-bad);
+  }
+
+  .rw-playhead {
+    position: absolute;
+    top: -0.3rem;
+    bottom: -0.3rem;
+    left: 0;
+    width: 3px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    background: var(--rw-ink);
+    box-shadow: 0 0 0 1.5px var(--tact-card);
+    pointer-events: none;
+  }
+
+  .rw-ticks {
+    position: relative;
+    height: 1rem;
+    margin-top: 0.2rem;
+    color: var(--rw-muted);
+    font-size: 0.64rem;
+  }
+
+  .rw-ticks span {
+    position: absolute;
+    transform: translateX(-50%);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .rw-ticks span:last-child {
+    transform: translateX(-100%);
+  }
+
+  /* ---------- trials: one mosaic per policy ---------- */
+
+  .rw-trials-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem 0.8rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .rw-band {
+    margin-top: 1rem;
+  }
+
+  .rw-band-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.7rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .rw-band-long {
+    color: var(--rw-muted);
+    font-size: 0.8rem;
+  }
+
+  .rw-score {
+    margin-left: auto;
+    color: var(--rw-muted);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rw-score b {
+    color: var(--rw-ink);
+    font-size: 1.15rem;
+    font-weight: 750;
+  }
+
+  .rw-meter {
+    position: relative;
+    overflow: hidden;
+    width: 6.5rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rw-bad-soft) 55%, transparent);
+  }
+
+  .rw-meter span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: var(--rw-ok);
+  }
+
+  .rw-mosaic {
+    position: relative;
+    aspect-ratio: var(--cols) / var(--rows);
+    overflow: hidden;
+    border-radius: 0.7rem;
+    background: #1a1d26;
+  }
+
+  .rw-mosaic video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rw-cells {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  }
+
+  .rw-cell {
+    position: relative;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    /* a gutter in the card colour between tiles, then the outcome ring */
+    box-shadow:
+      inset 0 0 0 1.5px var(--tact-card),
+      inset 0 0 0 4px var(--ring);
+    transition:
+      background 0.2s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .rw-cell[data-ok="true"] {
+    --ring: color-mix(in srgb, var(--rw-ok) 85%, transparent);
+  }
+
+  .rw-cell[data-ok="false"] {
+    --ring: color-mix(in srgb, var(--rw-bad) 70%, transparent);
+  }
+
+  .rw-cell:hover {
+    background: rgb(255 255 255 / 0.12);
+    box-shadow:
+      inset 0 0 0 1.5px var(--tact-card),
+      inset 0 0 0 5.5px var(--ring);
+  }
+
+  .rw-cell-mark {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 1.05rem;
+    height: 1.05rem;
+    border-radius: 50%;
+    background: var(--ring);
+    color: white;
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .rw-cell-n {
+    position: absolute;
+    left: 6px;
+    bottom: 5px;
+    border-radius: 0.3rem;
+    background: rgb(18 22 40 / 0.68);
+    padding: 0 0.28rem;
+    color: white;
+    font-size: 0.62rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .rw-cell:hover .rw-cell-n,
+  .rw-cell:focus-visible .rw-cell-n {
+    opacity: 1;
+  }
+
+  .rw-trials[data-filter="ok"] .rw-cell[data-ok="false"],
+  .rw-trials[data-filter="fail"] .rw-cell[data-ok="true"] {
+    --ring: color-mix(in srgb, var(--rw-axis) 45%, transparent);
+    background: color-mix(in srgb, var(--tact-card) 80%, transparent);
+  }
+
+  .rw-trials[data-filter="ok"] .rw-cell[data-ok="false"] .rw-cell-mark,
+  .rw-trials[data-filter="fail"] .rw-cell[data-ok="true"] .rw-cell-mark {
+    opacity: 0.35;
+  }
+
+  /* ---------- lightbox ---------- */
+
+  .rw-lb {
+    width: min(92vw, 34rem);
+    max-width: none;
+    max-height: 94vh;
+    margin: auto;
+    border: 0;
+    border-radius: 1rem;
+    background: transparent;
+    padding: 0;
+    color: var(--rw-ink);
+    font-family: var(--rw-sans);
+  }
+
+  .rw-lb::backdrop {
+    background: rgb(12 14 32 / 0.6);
+    backdrop-filter: blur(3px);
+  }
+
+  .rw-lb-card {
+    border: 1px solid var(--tact-line);
+    border-radius: 1rem;
+    background: var(--tact-card);
+    padding: 0.8rem;
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.55);
+  }
+
+  .rw-lb-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .rw-lb-title {
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+
+  .rw-lb-result {
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    color: white;
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  .rw-lb-result[data-ok="true"] {
+    background: var(--rw-ok);
+  }
+
+  .rw-lb-result[data-ok="false"] {
+    background: var(--rw-bad);
+  }
+
+  .rw-lb-close {
+    margin-left: auto;
+  }
+
+  .rw-lb-video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 0.7rem;
+    background: #1a1d26;
+  }
+
+  .rw-lb-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.65rem;
+  }
+
+  @media (max-width: 640px) {
+    .rw {
+      padding: 1rem 0.8rem 1.1rem;
+    }
+    .rw-band-long,
+    .rw-meter,
+    .rw-cell-n {
+      display: none;
+    }
+    .rw-seg-btn {
+      padding-inline: 0.55rem;
+      font-size: 0.74rem;
+    }
+    .rw-cell {
+      box-shadow:
+        inset 0 0 0 1px var(--tact-card),
+        inset 0 0 0 2.5px var(--ring);
+    }
+    .rw-cell-mark {
+      top: 3px;
+      right: 3px;
+      width: 0.6rem;
+      height: 0.6rem;
+      font-size: 0.4rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rw-outcome,
+    .rw-cell,
+    .rw-segment {
+      transition: none;
+    }
+  }
+</style>
