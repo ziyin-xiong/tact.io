@@ -1,0 +1,853 @@
+---
+import { Icon } from "astro-icon/components";
+import peg from "../assets/touchdexbench/peg-insertion.jpg";
+import robot from "../assets/real/featured-touch.jpg";
+import { COLORS } from "../data/results";
+import "../styles/research.css";
+
+const teachers = [
+  {
+    id: "touch",
+    label: "Touch teacher",
+    input: "Contact depth or 3-axis force",
+    description: "Local contact information from 206 whole-hand taxels.",
+    auxiliary:
+      "Predict the next joint and tactile observations, and estimate object position and velocity during contact.",
+    color: COLORS.touch,
+    icon: "ri:fingerprint-line",
+  },
+  {
+    id: "object",
+    label: "Object-state teacher",
+    input: "Privileged object state",
+    description:
+      "Object pose, velocity, geometry, physical properties and target offsets from simulation.",
+    auxiliary: "Predict the next joint observation.",
+    color: COLORS.obj,
+    icon: "ri:shape-line",
+  },
+];
+---
+
+<section
+  class="research-panel not-prose tact-pipe"
+  data-tact-pipeline
+  data-teacher="touch"
+  aria-label="Interactive TACT training pipeline"
+>
+  <div class="tact-pipe-toolbar">
+    <div>
+      <h3>Compare teacher observations</h3>
+      <p class="research-muted">
+        Both teachers use the same student architecture, imitation procedure and
+        per-task refinement budget.
+      </p>
+    </div>
+    <div class="research-switch" role="group" aria-label="Teacher observation">
+      {
+        teachers.map((teacher, i) => (
+          <button
+            type="button"
+            data-teacher-choice={teacher.id}
+            aria-pressed={i === 0 ? "true" : "false"}
+          >
+            <i
+              class="research-dot"
+              style={`--dot:${teacher.color}`}
+              aria-hidden="true"
+            />
+            {teacher.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="tact-pipe-grid">
+    <article class="research-card tact-pipe-stage tact-teacher-stage">
+      <header class="tact-stage-heading">
+        <span class="tact-stage-number">1</span>
+        <div>
+          <h4>Train a teacher</h4><span>Asymmetric actor–critic RL</span>
+        </div>
+      </header>
+      <figure class="tact-example">
+        <img
+          src={peg.src}
+          alt="Simulated hand holding a peg during TouchDexBench peg insertion"
+          width={peg.width}
+          height={peg.height}
+          loading="lazy"
+        />
+        <figcaption>Peg insertion · input illustration</figcaption>
+        <div class="tact-image-focus" data-touch-view aria-hidden="true">
+          <span class="tact-contact-point tact-point-a"></span>
+          <span class="tact-contact-point tact-point-b"></span>
+          <span class="tact-contact-point tact-point-c"></span>
+        </div>
+        <div class="tact-object-box" data-object-view hidden aria-hidden="true">
+        </div>
+      </figure>
+      <div class="tact-inputs">
+        <span class="tact-input-chip tact-proprio-chip"
+          ><Icon name="ri:pulse-line" /> Proprioception + optional goal</span
+        >
+        {
+          teachers.map((teacher, i) => (
+            <div
+              class="tact-extra-input"
+              data-teacher-content={teacher.id}
+              hidden={i !== 0}
+            >
+              <span class="tact-input-chip tact-privileged-chip">
+                <Icon name={teacher.icon} /> {teacher.input}
+              </span>
+              <p class="research-muted">{teacher.description}</p>
+            </div>
+          ))
+        }
+      </div>
+      <div class="tact-flow-arrow" aria-hidden="true">
+        <Icon name="ri:arrow-down-s-line" />
+      </div>
+      <div class="tact-policy-box tact-teacher-policy">
+        <span data-teacher-name>Touch teacher</span>
+        <small>MLP encoders + LSTM actor</small>
+      </div>
+      <div class="tact-critic">
+        <Icon name="ri:settings-3-line" aria-hidden="true" />
+        <div>
+          <strong>Auxiliary supervision</strong>
+          {
+            teachers.map((teacher, i) => (
+              <span data-teacher-content={teacher.id} hidden={i !== 0}>
+                {teacher.auxiliary}
+              </span>
+            ))
+          }
+        </div>
+      </div>
+      <p class="tact-stage-caption">
+        SAPG discovers task-specific behaviors. The critic observes privileged
+        simulation state.
+      </p>
+    </article>
+
+    <article class="research-card tact-pipe-stage tact-distill-stage">
+      <header class="tact-stage-heading">
+        <span class="tact-stage-number">2</span>
+        <div>
+          <h4>Online distillation</h4><span>DAgger-style action matching</span>
+        </div>
+      </header>
+      <div class="tact-match">
+        <div class="tact-match-input">
+          <span class="tact-match-label">Frozen teacher</span>
+          <div class="tact-policy-box tact-teacher-policy">
+            <span>Action μ<sub>T</sub></span>
+          </div>
+        </div>
+        <div class="tact-match-input">
+          <span class="tact-match-label">Student (P only)</span>
+          <div class="tact-policy-box tact-student-policy">
+            <span>Action μ<sub>S</sub></span>
+          </div>
+        </div>
+        <div class="tact-converge" aria-hidden="true">
+          <Icon name="ri:arrow-right-down-line" /><Icon
+            name="ri:arrow-left-down-line"
+          />
+        </div>
+        <div class="tact-loss">
+          <span>Action matching</span><b
+            >‖μ<sub>S</sub> − μ<sub>T</sub>‖<sup>2</sup></b
+          >
+        </div>
+      </div>
+      <div class="tact-mixing">
+        <div class="research-range">
+          <label for="tact-iteration"
+            >DAgger iteration <output data-iteration for="tact-iteration"
+              >11</output
+            ></label
+          >
+          <input
+            id="tact-iteration"
+            type="range"
+            min="1"
+            max="21"
+            step="1"
+            value="11"
+            aria-valuetext="Iteration 11, 50 percent teacher actions"
+          />
+        </div>
+        <p class="tact-mixing-label">
+          Probability of each action source per step
+        </p>
+        <div
+          class="tact-mix-track"
+          data-mix
+          style="--teacher-share: 50%"
+          role="img"
+          aria-label="50 percent teacher actions and 50 percent student actions"
+        >
+          <span></span><span></span>
+        </div>
+        <div class="tact-mix-values">
+          <span
+            ><i class="research-dot tact-teacher-dot"></i> Teacher <b
+              data-teacher-share>50%</b
+            ></span
+          >
+          <span
+            ><i class="research-dot" style="--dot:var(--research-proprio)"></i> Student
+            <b data-student-share>50%</b></span
+          >
+        </div>
+        <p class="research-muted tact-mix-note">
+          The teacher probability decreases linearly to zero over the first 20
+          iterations. From iteration 21, the student controls the rollout.
+        </p>
+      </div>
+      <p class="tact-stage-caption">
+        The student receives only its own proprioceptive observations and goal
+        when applicable. Both actors track the same executed trajectory. The
+        teacher labels every visited state.
+      </p>
+    </article>
+
+    <article class="research-card tact-pipe-stage tact-refine-stage">
+      <header class="tact-stage-heading">
+        <span class="tact-stage-number">3</span>
+        <div><h4>RL refinement</h4><span>Same task reward</span></div>
+      </header>
+      <div class="tact-refine-diagram">
+        <span class="tact-input-chip tact-proprio-chip"
+          ><Icon name="ri:pulse-line" /> Proprioceptive history + optional goal</span
+        >
+        <div class="tact-flow-arrow" aria-hidden="true">
+          <Icon name="ri:arrow-down-s-line" />
+        </div>
+        <div class="tact-policy-box tact-student-policy">
+          <span>Distilled student</span><small>Four-frame inputs + LSTM</small>
+        </div>
+        <div class="tact-loop">
+          <Icon name="ri:refresh-line" aria-hidden="true" />
+          <div><b>SAPG refinement</b><span>Original reward</span></div>
+        </div>
+        <div class="tact-policy-box tact-student-policy">
+          <span>Refined student</span><small>Proprioception-only control</small>
+        </div>
+      </div>
+      <div class="tact-critic">
+        <Icon name="ri:settings-3-line" aria-hidden="true" />
+        <div>
+          <strong>Critic warm start</strong>
+          <span
+            >Initialize the critic and value normalizer from the teacher.</span
+          >
+          <div class="tact-refine-phases">
+            <span><b>20 epochs</b><small>Critic only</small></span>
+            <span><b>Then +RL</b><small>Actor & critic</small></span>
+          </div>
+        </div>
+      </div>
+      <p class="tact-stage-caption">
+        RL improves the imitated behavior using the feedback available at
+        deployment.
+      </p>
+    </article>
+  </div>
+  <div class="tact-deploy">
+    <img
+      src={robot.src}
+      alt="Physical robot performing blind peg insertion"
+      width={robot.width}
+      height={robot.height}
+      loading="lazy"
+    />
+    <div>
+      <h4>Proprioception-only deployment</h4>
+      <p>
+        Joint positions, velocities, PD targets and kinematics provide the
+        deployed controller's feedback. Simulated touch is used during teacher
+        learning.
+      </p>
+    </div>
+    <a href="#real-world" class="tact-deploy-link"
+      >Real-world trials <Icon name="ri:arrow-right-line" /></a
+    >
+  </div>
+</section>
+
+<script>
+  import { updateRangeTrack } from "../lib/research-controls";
+
+  function setupTACTPipeline() {
+    for (const root of document.querySelectorAll<HTMLElement>(
+      "[data-tact-pipeline]",
+    )) {
+      if (root.dataset.ready) continue;
+      root.dataset.ready = "true";
+      const teacherButtons = Array.from(
+        root.querySelectorAll<HTMLButtonElement>("[data-teacher-choice]"),
+      );
+      const name = root.querySelector<HTMLElement>("[data-teacher-name]")!;
+
+      for (const button of teacherButtons) {
+        button.addEventListener("click", () => {
+          const teacher = button.dataset.teacherChoice!;
+          root.dataset.teacher = teacher;
+          name.textContent =
+            teacher === "touch" ? "Touch teacher" : "Object-state teacher";
+          for (const option of teacherButtons) {
+            option.setAttribute("aria-pressed", String(option === button));
+          }
+          root
+            .querySelectorAll<HTMLElement>("[data-teacher-content]")
+            .forEach((el) => {
+              el.hidden = el.dataset.teacherContent !== teacher;
+            });
+          root.querySelector<HTMLElement>("[data-touch-view]")!.hidden =
+            teacher !== "touch";
+          root.querySelector<HTMLElement>("[data-object-view]")!.hidden =
+            teacher !== "object";
+        });
+      }
+
+      const iteration =
+        root.querySelector<HTMLInputElement>("#tact-iteration")!;
+      const mix = root.querySelector<HTMLElement>("[data-mix]")!;
+      const iterationOutput =
+        root.querySelector<HTMLOutputElement>("[data-iteration]")!;
+      const teacherShare = root.querySelector<HTMLElement>(
+        "[data-teacher-share]",
+      )!;
+      const studentShare = root.querySelector<HTMLElement>(
+        "[data-student-share]",
+      )!;
+
+      const updateMix = () => {
+        updateRangeTrack(iteration);
+        const k = Number(iteration.value);
+        // The paper linearly anneals the probability of executing a teacher action from 1 to 0.
+        const teacher = Math.round(Math.max(0, 1 - (k - 1) / 20) * 100);
+        const student = 100 - teacher;
+        iterationOutput.value = k === 21 ? "21+" : String(k);
+        teacherShare.textContent = `${teacher}%`;
+        studentShare.textContent = `${student}%`;
+        mix.style.setProperty("--teacher-share", `${teacher}%`);
+        mix.setAttribute(
+          "aria-label",
+          `${teacher} percent teacher actions and ${student} percent student actions`,
+        );
+        iteration.setAttribute(
+          "aria-valuetext",
+          `Iteration ${k === 21 ? "21 or later" : k}, ${teacher} percent teacher actions`,
+        );
+      };
+
+      iteration.addEventListener("input", updateMix);
+      updateMix();
+    }
+  }
+
+  setupTACTPipeline();
+  document.addEventListener("astro:after-swap", setupTACTPipeline);
+</script>
+
+<style>
+  .tact-pipe {
+    --teacher-fill: var(--research-touch);
+    --teacher-ink: #a74f25;
+    --teacher-soft: rgb(240 162 124 / 0.13);
+  }
+  .tact-pipe[data-teacher="object"] {
+    --teacher-fill: var(--research-object);
+    --teacher-ink: #286c9b;
+    --teacher-soft: rgb(130 175 214 / 0.16);
+  }
+  :global(:root[data-theme="dark"]) .tact-pipe {
+    --teacher-ink: #f0a27c;
+  }
+  :global(:root[data-theme="dark"]) .tact-pipe[data-teacher="object"] {
+    --teacher-ink: #9ac6ed;
+  }
+  .tact-pipe-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-bottom: 0.95rem;
+  }
+  .tact-pipe-toolbar h3 {
+    margin-bottom: 0.25rem;
+  }
+  .tact-pipe-toolbar .research-switch button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .tact-pipe-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .tact-pipe-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  @media (min-width: 900px) {
+    .tact-pipe-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+    .tact-pipe-stage:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      top: 48%;
+      right: -0.86rem;
+      width: 0.48rem;
+      height: 0.48rem;
+      border-top: 2px solid var(--research-lavender);
+      border-right: 2px solid var(--research-lavender);
+      transform: rotate(45deg);
+    }
+  }
+  .tact-stage-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .tact-stage-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 1.85rem;
+    height: 1.85rem;
+    border-radius: 0.58rem;
+    color: white;
+    background: linear-gradient(
+      135deg,
+      var(--tact-brand-from),
+      var(--tact-brand-to)
+    );
+    font-weight: 750;
+  }
+  :global(:root[data-theme="dark"]) .tact-stage-number {
+    color: #0b1120;
+  }
+  .tact-stage-heading h4 {
+    font-size: 1.03rem;
+  }
+  .tact-stage-heading div > span {
+    font-size: 0.68rem;
+    color: var(--research-muted);
+  }
+  .tact-example {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 2.22 / 1;
+    border-radius: 0.6rem;
+    background: var(--research-surface);
+    margin: 0;
+  }
+  .tact-example img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    box-shadow: none;
+  }
+  .tact-example figcaption {
+    position: absolute;
+    left: 0.45rem;
+    bottom: 0.42rem;
+    font-size: 0.65rem;
+    color: white;
+    background: rgb(26 35 54 / 0.75);
+    padding: 0.14rem 0.4rem;
+    border-radius: 0.35rem;
+    z-index: 4;
+  }
+  .tact-image-focus {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .tact-contact-point {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffbc87;
+    box-shadow:
+      0 0 0 4px rgb(255 188 135 / 0.27),
+      0 0 14px 3px rgb(255 177 97 / 0.7);
+  }
+  .tact-point-a {
+    left: 45%;
+    top: 32%;
+  }
+  .tact-point-b {
+    left: 48%;
+    top: 42%;
+  }
+  .tact-point-c {
+    left: 43%;
+    top: 48%;
+  }
+  .tact-object-box {
+    position: absolute;
+    top: 35%;
+    bottom: 6%;
+    left: 39%;
+    right: 45%;
+    border: 2px dashed #6fc7f5;
+    background: rgb(2 132 199 / 0.12);
+    border-radius: 0.3rem;
+  }
+  .tact-inputs {
+    display: grid;
+    gap: 0.38rem;
+  }
+  .tact-input-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--research-border);
+    border-radius: 0.48rem;
+    padding: 0.37rem 0.45rem;
+    font-size: 0.74rem;
+    font-weight: 650;
+  }
+  .tact-input-chip :global(svg) {
+    flex: 0 0 0.95rem;
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+  .tact-proprio-chip {
+    background: rgb(140 120 216 / 0.09);
+    color: var(--tact-emph);
+  }
+  .tact-privileged-chip {
+    background: var(--teacher-soft);
+    color: var(--teacher-ink);
+    border-color: color-mix(
+      in srgb,
+      var(--teacher-fill) 48%,
+      var(--research-border)
+    );
+  }
+  .tact-extra-input {
+    display: grid;
+    gap: 0.32rem;
+  }
+  .tact-extra-input .research-muted {
+    min-height: 2.35em;
+  }
+  .tact-flow-arrow {
+    display: grid;
+    place-items: center;
+    height: 0.78rem;
+    color: var(--research-lavender);
+  }
+  .tact-flow-arrow :global(svg) {
+    width: 1.12rem;
+    height: 1.12rem;
+  }
+  .tact-policy-box {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.55rem 0.4rem;
+    border-radius: 0.54rem;
+    text-align: center;
+    border: 1px solid var(--research-border);
+    font-size: 0.77rem;
+    font-weight: 750;
+  }
+  .tact-policy-box small {
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: var(--research-muted);
+  }
+  .tact-teacher-policy {
+    background: var(--teacher-soft);
+    color: var(--teacher-ink);
+    border-color: color-mix(
+      in srgb,
+      var(--teacher-fill) 65%,
+      var(--research-border)
+    );
+  }
+  .tact-student-policy {
+    background: rgb(140 120 216 / 0.12);
+    color: var(--tact-emph);
+    border-color: color-mix(
+      in srgb,
+      var(--research-lavender) 55%,
+      var(--research-border)
+    );
+  }
+  .tact-match {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    padding: 0.6rem;
+    border-radius: 0.58rem;
+    background: var(--research-surface);
+  }
+  .tact-match-input {
+    display: grid;
+    align-content: start;
+    gap: 0.34rem;
+  }
+  .tact-match-label {
+    text-align: center;
+    color: var(--research-muted);
+    font-size: 0.68rem;
+    font-weight: 650;
+  }
+  .tact-match .tact-policy-box {
+    min-height: 3rem;
+    align-content: center;
+  }
+  .tact-converge {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-around;
+    height: 1.2rem;
+    color: var(--research-lavender);
+  }
+  .tact-converge :global(svg) {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+  .tact-loss {
+    grid-column: 1 / -1;
+    justify-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 1px solid var(--research-border);
+    background: var(--tact-card);
+    border-radius: 0.45rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.72rem;
+  }
+  .tact-loss b {
+    color: var(--tact-emph);
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+  .tact-mixing {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .tact-mixing-label {
+    color: var(--research-muted);
+    font-size: 0.69rem;
+    font-weight: 650;
+  }
+  .tact-mix-note {
+    font-size: 0.72rem;
+  }
+  .tact-mix-track {
+    display: flex;
+    height: 0.65rem;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--research-proprio);
+  }
+  .tact-mix-track span:first-child {
+    width: var(--teacher-share);
+    background: var(--teacher-fill);
+    transition:
+      width 150ms,
+      background 150ms;
+  }
+  .tact-mix-track span:last-child {
+    flex: 1;
+    background: var(--research-proprio);
+  }
+  .tact-mix-values {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0.55rem;
+    font-size: 0.69rem;
+    color: var(--research-muted);
+  }
+  .tact-mix-values > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.29rem;
+  }
+  .tact-mix-values b {
+    color: var(--research-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .tact-teacher-dot {
+    --dot: var(--teacher-fill);
+  }
+  .tact-stage-caption {
+    margin-top: auto;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--research-border);
+    color: var(--research-muted);
+    font-size: 0.76rem;
+    line-height: 1.52;
+  }
+  .tact-refine-diagram {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .tact-loop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    color: var(--tact-emph);
+    padding: 0.6rem;
+    border-radius: 0.6rem;
+    background: var(--research-surface);
+    border: 1px dashed var(--research-border);
+  }
+  .tact-loop :global(svg) {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  .tact-loop div {
+    display: grid;
+  }
+  .tact-loop b {
+    font-size: 0.82rem;
+  }
+  .tact-loop span {
+    color: var(--research-muted);
+    font-size: 0.69rem;
+  }
+  .tact-critic {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    border-radius: 0.48rem;
+    border: 1px dashed var(--research-border);
+    padding: 0.5rem;
+  }
+  .tact-critic :global(svg) {
+    flex: 0 0 1rem;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15rem;
+    color: var(--research-muted);
+  }
+  .tact-critic div {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .tact-critic strong {
+    font-size: 0.73rem;
+  }
+  .tact-critic span {
+    font-size: 0.71rem;
+    color: var(--research-muted);
+  }
+  .tact-critic .tact-refine-phases {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+    margin-top: 0.22rem;
+  }
+  .tact-refine-phases > span {
+    display: grid;
+    gap: 0.08rem;
+    border-radius: 0.35rem;
+    padding: 0.28rem 0.35rem;
+    background: var(--research-surface);
+  }
+  .tact-refine-phases b {
+    color: var(--tact-emph);
+    font-size: 0.71rem;
+  }
+  .tact-refine-phases small {
+    font-size: 0.64rem;
+  }
+  .tact-deploy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 0.9rem;
+    border-radius: 0.72rem;
+    padding: 0.55rem;
+    background: linear-gradient(
+      105deg,
+      rgb(140 120 216 / 0.13),
+      rgb(2 132 199 / 0.09)
+    );
+    border: 1px solid var(--research-border);
+  }
+  .tact-deploy img {
+    width: 5.25rem;
+    height: 4.25rem;
+    border-radius: 0.45rem;
+    object-fit: cover;
+    box-shadow: none;
+  }
+  .tact-deploy h4 {
+    color: var(--tact-emph);
+    margin-bottom: 0.15rem;
+  }
+  .tact-deploy p {
+    color: var(--research-muted);
+    font-size: 0.75rem;
+  }
+  .tact-deploy-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 0.4rem;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--tact-link);
+  }
+  .tact-deploy-link:hover {
+    background: var(--tact-card);
+  }
+  .tact-deploy-link :global(svg) {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  @media (max-width: 600px) {
+    .tact-deploy {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .tact-deploy-link {
+      grid-column: 2;
+      justify-self: start;
+      padding-left: 0;
+    }
+  }
+  @media (max-width: 420px) {
+    .tact-deploy {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.6rem;
+    }
+    .tact-deploy img {
+      width: 100%;
+      height: 7.25rem;
+      object-position: 50% 55%;
+    }
+    .tact-deploy-link {
+      grid-column: 1;
+    }
+  }
+</style>

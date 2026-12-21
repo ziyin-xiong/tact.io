@@ -1,0 +1,757 @@
+---
+import { Icon } from "astro-icon/components";
+import rotation from "../assets/tactile-simulation/sharpa-taxel-rotation.webp";
+import "../styles/research.css";
+
+// Counts and colors from the simulated Sharpa wave02 layout used in TouchDexBench.
+// The WebP sheet contains 36 equally spaced frames from sharpa_wave02_layout.gif
+// in tactile/encoder/tactile/docs, with the original simulator geometry and taxels.
+const regions = [
+  { name: "Palm", count: 46, color: "#18a4aa" },
+  { name: "Thumb", count: 39, color: "#3979d2" },
+  { name: "Index", count: 27, color: "#e8a12e" },
+  { name: "Middle", count: 27, color: "#279a74" },
+  { name: "Ring", count: 27, color: "#d84e75" },
+  { name: "Pinky", count: 40, color: "#9764c9" },
+];
+---
+
+<section
+  class="research-panel not-prose ts"
+  data-tactile-simulation
+  aria-label="Interactive tactile simulation"
+>
+  <div class="ts-grid">
+    <div class="research-card ts-layout">
+      <h3>Whole-hand sensing</h3>
+      <div class="ts-stats">
+        <div><strong>206</strong><span>taxels</span></div>
+        <div><strong>17</strong><span>hand links</span></div>
+        <div><strong>2.6–4.0</strong><span>radius (mm)</span></div>
+      </div>
+      <div class="ts-hand-row">
+        <div
+          class="ts-spin"
+          data-spin
+          style={`--spin-image: url("${rotation.src}")`}
+          role="img"
+          aria-label="Rotatable simulated Sharpa hand with the actual 206-taxel layout"
+        >
+        </div>
+        <div class="ts-regions" aria-label="Taxels per hand region">
+          {
+            regions.map((region) => (
+              <div class="ts-region">
+                <i
+                  class="research-dot"
+                  style={`--dot:${region.color}`}
+                  aria-hidden="true"
+                />
+                <span>{region.name}</span>
+                <b>{region.count}</b>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <div class="ts-rotate">
+        <div class="research-range">
+          <label for="taxel-angle"
+            >Rotate hand <output data-angle for="taxel-angle">0°</output></label
+          >
+          <input
+            type="range"
+            id="taxel-angle"
+            min="0"
+            max="35"
+            step="1"
+            value="0"
+            aria-valuetext="0 degrees"
+          />
+        </div>
+        <button
+          type="button"
+          class="research-button ts-spin-button"
+          data-spin-play
+          aria-label="Play hand rotation"
+          aria-pressed="false"
+        >
+          <span data-play-icon><Icon name="ri:play-fill" /></span>
+          <span data-pause-icon hidden><Icon name="ri:pause-fill" /></span>
+        </button>
+      </div>
+      <p class="research-muted">
+        Actual simulation layout. Dots indicate taxel centers and translucent
+        discs show their sensing radii.
+      </p>
+    </div>
+
+    <div class="research-card ts-response" data-format="depth">
+      <div class="ts-response-head">
+        <h3>From contact to observation</h3>
+        <div
+          class="research-switch"
+          role="group"
+          aria-label="Tactile observation format"
+        >
+          <button type="button" data-format-choice="depth" aria-pressed="true"
+            >Depth (D)</button
+          >
+          <button type="button" data-format-choice="force" aria-pressed="false"
+            >Force (F)</button
+          >
+        </div>
+      </div>
+      <p class="research-muted">
+        Move an object into one spherical taxel and explore the two observation
+        formats.
+      </p>
+
+      <div
+        class="ts-contact"
+        data-contact
+        style="--surface: 128px; --overlap: 22px; --force-length: 28px; --shear-length: 20px"
+        role="img"
+        aria-label="Illustration of a spherical taxel overlapping an object surface"
+      >
+        <div class="ts-contact-grid" aria-hidden="true"></div>
+        <span class="ts-diagram-label">Taxel</span>
+        <div class="ts-sphere" aria-hidden="true">
+          <div class="ts-overlap"></div><div class="ts-center"></div>
+        </div>
+        <div class="ts-object" aria-hidden="true">
+          <span>Object surface</span>
+        </div>
+        <div class="ts-depth-mark" aria-hidden="true"><span>δ</span></div>
+        <div class="ts-force-vectors" aria-hidden="true">
+          <div class="ts-normal"><span>F<sub>n</sub></span></div>
+          <div class="ts-tangent"><span>F<sub>t</sub></span></div>
+        </div>
+        <div class="ts-contact-bit" data-contact-badge data-active="true">
+          <span></span><span data-contact-label>Contact</span>
+        </div>
+      </div>
+      <div class="ts-controls">
+        <div class="research-range">
+          <label for="taxel-penetration"
+            >Penetration δ <output data-depth for="taxel-penetration"
+              >1.20 mm</output
+            ></label
+          >
+          <input
+            type="range"
+            id="taxel-penetration"
+            min="0"
+            max="3.5"
+            step="0.05"
+            value="1.2"
+            aria-valuetext="1.20 mm"
+          />
+        </div>
+        <div class="research-range ts-shear-control" data-force-only hidden>
+          <label for="taxel-sliding"
+            >Tangential speed <output data-shear for="taxel-sliding"
+              >8.0 cm/s</output
+            ></label
+          >
+          <input
+            type="range"
+            id="taxel-sliding"
+            min="0"
+            max="20"
+            step="0.5"
+            value="8"
+            aria-valuetext="8.0 cm/s"
+          />
+        </div>
+      </div>
+      <div class="ts-readout">
+        <div><span>Contact bit</span><strong data-bit>1</strong></div>
+        <div data-depth-only>
+          <span>Depth</span><strong data-depth-value
+            >1.20 <small>mm</small></strong
+          >
+        </div>
+        <div data-force-only hidden>
+          <span>Normal force</span><strong data-normal
+            >0.156 <small>N</small></strong
+          >
+        </div>
+        <div data-force-only hidden>
+          <span>Tangential force</span><strong data-tangent
+            >−0.160 <small>N</small></strong
+          >
+        </div>
+      </div>
+      <p class="ts-format-note" data-depth-only>
+        <b>2 channels per taxel</b> · Contact bit + asinh(δ / 1 mm). Contact activates
+        above 0.08 mm.
+      </p>
+      <p class="ts-format-note" data-force-only hidden>
+        <b>4 channels per taxel</b> · Contact bit + three link-frame force components,
+        scaled with asinh(f / 0.5 N). Contact activates above 0.035 N of total force.
+      </p>
+      <p class="research-muted ts-model-note">
+        Illustrative 3.5 mm-radius taxel.
+        <span data-force-only hidden
+          >In contact with zero normal velocity, F<sub>n</sub> = 500δ<sup
+            >1.2</sup
+          > and F<sub>t</sub> = −2v<sub>t</sub> (SI units).</span
+        >
+        <span data-depth-only
+          >Penetration is the overlap between the taxel's sensing sphere and the
+          object surface.</span
+        >
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { updateRangeTrack } from "../lib/research-controls";
+
+  function setupTactileSimulation() {
+    for (const root of document.querySelectorAll<HTMLElement>(
+      "[data-tactile-simulation]",
+    )) {
+      if (root.dataset.ready) continue;
+      root.dataset.ready = "true";
+
+      const spin = root.querySelector<HTMLElement>("[data-spin]")!;
+      const angle = root.querySelector<HTMLInputElement>("#taxel-angle")!;
+      const angleOutput =
+        root.querySelector<HTMLOutputElement>("[data-angle]")!;
+      const play = root.querySelector<HTMLButtonElement>("[data-spin-play]")!;
+      const playIcon = play.querySelector<HTMLElement>("[data-play-icon]")!;
+      const pauseIcon = play.querySelector<HTMLElement>("[data-pause-icon]")!;
+      let timer: number | undefined;
+
+      const rotate = (frame: number) => {
+        angle.value = String(frame);
+        updateRangeTrack(angle);
+        spin.style.backgroundPosition = `${(frame % 6) * 20}% ${Math.floor(frame / 6) * 20}%`;
+        angleOutput.value = `${frame * 10}°`;
+        angle.setAttribute("aria-valuetext", `${frame * 10} degrees`);
+      };
+      const stopRotation = () => {
+        window.clearInterval(timer);
+        timer = undefined;
+        play.setAttribute("aria-pressed", "false");
+        play.setAttribute("aria-label", "Play hand rotation");
+        playIcon.hidden = false;
+        pauseIcon.hidden = true;
+      };
+      angle.addEventListener("input", () => {
+        stopRotation();
+        rotate(Number(angle.value));
+      });
+      play.addEventListener("click", () => {
+        if (timer !== undefined) {
+          stopRotation();
+          return;
+        }
+        play.setAttribute("aria-pressed", "true");
+        play.setAttribute("aria-label", "Pause hand rotation");
+        playIcon.hidden = true;
+        pauseIcon.hidden = false;
+        timer = window.setInterval(
+          () => rotate((Number(angle.value) + 1) % 36),
+          140,
+        );
+      });
+      new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) stopRotation();
+      }).observe(spin);
+
+      const panel = root.querySelector<HTMLElement>(".ts-response")!;
+      const diagram = panel.querySelector<HTMLElement>("[data-contact]")!;
+      const penetration =
+        panel.querySelector<HTMLInputElement>("#taxel-penetration")!;
+      const sliding = panel.querySelector<HTMLInputElement>("#taxel-sliding")!;
+      const buttons = Array.from(
+        panel.querySelectorAll<HTMLButtonElement>("[data-format-choice]"),
+      );
+
+      const show = (selector: string, value: string) => {
+        panel.querySelector<HTMLElement>(selector)!.textContent = value;
+      };
+
+      const updateContact = () => {
+        updateRangeTrack(penetration);
+        updateRangeTrack(sliding);
+        const depth = Number(penetration.value);
+        const speed = Number(sliding.value);
+        const forceMode = panel.dataset.format === "force";
+        // Static normal contact with the paper's coefficients, in SI units.
+        const normal = 500 * (depth / 1000) ** 1.2;
+        const tangential = depth > 0 ? 2 * (speed / 100) : 0;
+        const contact = forceMode
+          ? Math.hypot(normal, tangential) > 0.035
+          : depth > 0.08;
+        const depthText = `${depth.toFixed(2)} mm`;
+        const speedText = `${speed.toFixed(1)} cm/s`;
+
+        const overlap = (depth / 3.5) * 65;
+        diagram.style.setProperty("--overlap", `${overlap}px`);
+        diagram.style.setProperty("--surface", `${150 - overlap}px`);
+        diagram.style.setProperty(
+          "--force-length",
+          `${Math.min(normal * 100, 68)}px`,
+        );
+        diagram.style.setProperty(
+          "--shear-length",
+          `${Math.min(tangential * 130, 65)}px`,
+        );
+        diagram.dataset.hasNormal = String(normal > 0);
+        diagram.dataset.hasShear = String(tangential > 0);
+        diagram.dataset.hasDepth = String(depth > 0);
+        diagram.setAttribute(
+          "aria-label",
+          `Spherical taxel, penetration ${depthText}, ${contact ? "contact detected" : "contact bit zero"}`,
+        );
+
+        show("[data-depth]", depthText);
+        show("[data-depth-value]", depthText);
+        show("[data-shear]", speedText);
+        show("[data-bit]", contact ? "1" : "0");
+        show("[data-contact-label]", contact ? "Contact" : "No contact");
+        show("[data-normal]", `${normal.toFixed(3)} N`);
+        show(
+          "[data-tangent]",
+          `${tangential > 0 ? "−" : ""}${tangential.toFixed(3)} N`,
+        );
+        panel.querySelector<HTMLElement>(
+          "[data-contact-badge]",
+        )!.dataset.active = String(contact);
+        penetration.setAttribute("aria-valuetext", depthText);
+        sliding.setAttribute("aria-valuetext", speedText);
+      };
+
+      for (const button of buttons) {
+        button.addEventListener("click", () => {
+          const format = button.dataset.formatChoice!;
+          panel.dataset.format = format;
+          for (const option of buttons) {
+            option.setAttribute("aria-pressed", String(option === button));
+          }
+          panel
+            .querySelectorAll<HTMLElement>("[data-depth-only]")
+            .forEach((el) => (el.hidden = format !== "depth"));
+          panel
+            .querySelectorAll<HTMLElement>("[data-force-only]")
+            .forEach((el) => (el.hidden = format !== "force"));
+          updateContact();
+        });
+      }
+      penetration.addEventListener("input", updateContact);
+      sliding.addEventListener("input", updateContact);
+      updateContact();
+    }
+  }
+
+  setupTactileSimulation();
+  document.addEventListener("astro:after-swap", setupTactileSimulation);
+</script>
+
+<style>
+  .ts-grid {
+    display: grid;
+    gap: 0.9rem;
+  }
+  @media (min-width: 900px) {
+    .ts-grid {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    }
+  }
+  .ts-layout,
+  .ts-response {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+  .ts-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+    gap: 0.45rem;
+  }
+  .ts-stats > div {
+    display: grid;
+    gap: 0.08rem;
+    padding: 0.55rem 0.45rem;
+    border-radius: 0.55rem;
+    background: var(--research-surface);
+    text-align: center;
+  }
+  .ts-stats strong {
+    color: var(--tact-emph);
+    font-size: clamp(1.05rem, 2.5vw, 1.6rem);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .ts-stats span {
+    color: var(--research-muted);
+    font-size: 0.69rem;
+  }
+  .ts-hand-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(5rem, 0.39fr);
+    gap: 0.7rem;
+    align-items: center;
+  }
+  .ts-spin {
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 360 / 410;
+    margin-inline: auto;
+    background-color: white;
+    background-image: var(--spin-image);
+    background-repeat: no-repeat;
+    background-size: 600% 600%;
+    background-position: 0 0;
+    border: 1px solid var(--research-border);
+    border-radius: 0.65rem;
+  }
+  .ts-regions {
+    display: grid;
+    gap: 0.48rem;
+    font-size: 0.76rem;
+  }
+  .ts-region {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  .ts-region span {
+    color: var(--research-muted);
+  }
+  .ts-region b {
+    font-variant-numeric: tabular-nums;
+  }
+  .ts-rotate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.7rem;
+    align-items: end;
+  }
+  .ts-spin-button {
+    padding-inline: 0.55rem;
+    width: 2.15rem;
+    height: 2.15rem;
+    display: grid;
+    place-items: center;
+    margin-bottom: 0.05rem;
+  }
+  .ts-spin-button :global(svg) {
+    width: 1.08rem;
+    height: 1.08rem;
+  }
+  .ts-response-head {
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .ts-contact {
+    position: relative;
+    height: 196px;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--research-border);
+    border-radius: 0.65rem;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--research-surface) 86%, var(--tact-card)),
+      var(--tact-card)
+    );
+  }
+  .ts-contact-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.45;
+    background-image:
+      linear-gradient(var(--research-border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--research-border) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .ts-diagram-label {
+    position: absolute;
+    top: 0.7rem;
+    left: 0.85rem;
+    color: var(--research-muted);
+    font-size: 0.74rem;
+    font-weight: 650;
+  }
+  .ts-sphere {
+    position: absolute;
+    left: 50%;
+    top: 20px;
+    transform: translateX(-50%);
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--research-lavender);
+    z-index: 2;
+    background: radial-gradient(
+      circle at 35% 24%,
+      rgb(255 255 255 / 0.33),
+      rgb(140 120 216 / 0.15) 70%
+    );
+  }
+  .ts-center {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--research-lavender);
+    border-radius: 50%;
+    left: calc(50% - 4px);
+    top: calc(50% - 4px);
+  }
+  .ts-overlap {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    background: linear-gradient(
+      180deg,
+      rgb(140 120 216 / 0.45),
+      rgb(240 162 124 / 0.9)
+    );
+    clip-path: inset(calc(100% - var(--overlap)) 0 0 0);
+  }
+  .ts-object {
+    position: absolute;
+    top: var(--surface);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--research-surface) 82%, #a6b5cb),
+      var(--research-surface)
+    );
+    border-top: 2px solid var(--research-muted);
+    z-index: 1;
+  }
+  .ts-object span {
+    position: absolute;
+    right: 0.7rem;
+    bottom: 0.55rem;
+    font-size: 0.71rem;
+    color: var(--research-muted);
+  }
+  .ts-depth-mark {
+    position: absolute;
+    z-index: 3;
+    top: var(--surface);
+    height: var(--overlap);
+    left: calc(50% + 74px);
+    border-left: 1.5px solid var(--tact-emph);
+  }
+  .ts-depth-mark::before,
+  .ts-depth-mark::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    width: 7px;
+    border-top: 1.5px solid var(--tact-emph);
+  }
+  .ts-depth-mark::before {
+    top: 0;
+  }
+  .ts-depth-mark::after {
+    bottom: 0;
+  }
+  .ts-depth-mark span {
+    position: absolute;
+    top: 50%;
+    left: 7px;
+    transform: translateY(-50%);
+    color: var(--tact-emph);
+    font-weight: 700;
+  }
+  .ts-contact[data-has-depth="false"] .ts-depth-mark {
+    display: none;
+  }
+  .ts-force-vectors {
+    display: none;
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    top: var(--surface);
+  }
+  .ts-response[data-format="force"] .ts-force-vectors {
+    display: block;
+  }
+  .ts-normal,
+  .ts-tangent {
+    position: absolute;
+    background: #cf681e;
+  }
+  .ts-normal {
+    width: 3px;
+    height: var(--force-length);
+    left: -1.5px;
+    bottom: 0;
+  }
+  .ts-tangent {
+    height: 3px;
+    width: var(--shear-length);
+    right: 0;
+    top: -1.5px;
+    background: var(--research-sky);
+  }
+  .ts-normal::before,
+  .ts-tangent::before {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 0;
+    border: 5px solid transparent;
+  }
+  .ts-normal::before {
+    top: -9px;
+    left: -3.5px;
+    border-bottom-color: #cf681e;
+  }
+  .ts-tangent::before {
+    left: -9px;
+    top: -3.5px;
+    border-right-color: var(--research-sky);
+  }
+  .ts-normal span,
+  .ts-tangent span {
+    position: absolute;
+    font-weight: 750;
+    font-size: 0.78rem;
+  }
+  .ts-normal span {
+    left: 8px;
+    top: -12px;
+    color: #b65312;
+  }
+  .ts-tangent span {
+    left: -8px;
+    bottom: 5px;
+    color: var(--research-sky);
+  }
+  :global(:root[data-theme="dark"]) .ts-normal span {
+    color: #f0a27c;
+  }
+  .ts-contact[data-has-normal="false"] .ts-normal,
+  .ts-contact[data-has-shear="false"] .ts-tangent {
+    display: none;
+  }
+  .ts-contact-bit {
+    position: absolute;
+    z-index: 5;
+    top: 0.55rem;
+    right: 0.65rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.5rem;
+    background: var(--tact-card);
+    border: 1px solid var(--research-border);
+    color: var(--research-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+  .ts-contact-bit > span:first-child {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9aa4b7;
+  }
+  .ts-contact-bit[data-active="true"] > span:first-child {
+    background: #36a568;
+    box-shadow: 0 0 0 3px rgb(54 165 104 / 0.13);
+  }
+  .ts-controls {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .ts-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .ts-readout > div {
+    flex: 1 1 4rem;
+    display: grid;
+    gap: 0.15rem;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.5rem;
+    background: var(--research-surface);
+  }
+  .ts-readout span {
+    color: var(--research-muted);
+    font-size: 0.67rem;
+  }
+  .ts-readout strong {
+    color: var(--research-ink);
+    font-size: 0.94rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .ts-readout small {
+    font-size: 0.75em;
+  }
+  .ts-format-note {
+    color: var(--research-muted);
+    font-size: 0.76rem;
+  }
+  .ts-format-note b {
+    color: var(--tact-emph);
+  }
+  .ts-model-note {
+    margin-top: auto;
+    border-top: 1px solid var(--research-border);
+    padding-top: 0.55rem;
+  }
+  .ts-model-note span {
+    display: block;
+    margin-top: 0.15rem;
+  }
+  @media (max-width: 480px) {
+    .ts-response[data-format="force"] .ts-readout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ts-response[data-format="force"] .ts-readout > div:first-child {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .ts-readout strong {
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 390px) {
+    .ts-hand-row {
+      grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 0.45fr);
+      gap: 0.45rem;
+    }
+    .ts-region {
+      font-size: 0.68rem;
+      gap: 0.25rem;
+    }
+    .ts-contact {
+      height: 190px;
+    }
+    .ts-readout strong {
+      font-size: 0.86rem;
+    }
+    .ts-contact-bit {
+      top: auto;
+      bottom: 0.5rem;
+      left: 0.55rem;
+      right: auto;
+    }
+    .ts-object span {
+      right: 0.45rem;
+      font-size: 0.65rem;
+    }
+  }
+</style>
