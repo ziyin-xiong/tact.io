@@ -717,7 +717,7 @@ const shell: Renderer = ({ s }, uid, [p], prev) => {
     `<rect x="240" y="100" width="44" height="32" rx="14" style="fill:${C.metal};stroke:${C.metalDark}"/>` +
     arrow(34, 116, 74, 116, C.ink, 2.4) +
     arrow(326, 116, 286, 116, C.ink, 2.4) +
-    text(28, 102, "same pinch", { anchor: "start", size: 9.5, color: C.ink }) +
+    text(28, 92, "same pinch", { anchor: "start", size: 9.5, color: C.ink }) +
     pill(304, 30, broken ? "breaks" : "survives", broken ? C.bad : C.good) +
     `<rect x="${gx0}" y="194" width="${gw}" height="8" rx="4" style="fill:${C.line}"/>` +
     `<rect x="${gx0}" y="194" width="${r1(gx(ratio) - gx0)}" height="8" rx="4" style="fill:${hc}"/>` +
