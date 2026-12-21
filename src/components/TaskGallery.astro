@@ -20,9 +20,10 @@ type Task = {
 interface Props {
   tasks: Task[];
   label?: string;
+  randomizationId?: string;
 }
 
-const { tasks, label = "Task rollouts" } = Astro.props;
+const { tasks, label = "Task rollouts", randomizationId } = Astro.props;
 
 const videoFiles = import.meta.glob<string>("../assets/touchdexbench/*.mp4", {
   eager: true,
@@ -116,7 +117,7 @@ const initialPos = (index: number) => {
     </button>
   </div>
 
-  <div class="tg-captions">
+  <div class="tg-captions scroll-mt-24" id={randomizationId}>
     {
       items.map((item, index) => (
         <div class="tg-caption" data-caption={index} data-active={index === 0 ? "true" : "false"} inert={index !== 0}>
