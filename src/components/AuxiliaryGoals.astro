@@ -8,8 +8,8 @@ import rollout from "../data/aux-rollout.json";
 import { COLORS } from "../data/results";
 import "../styles/research.css";
 
-// Targets, inputs and weights of the auxiliary losses, from the training code (tactile_encoder) and the saved run
-// configurations. The recordings are Baoding policy observations; see paper_viz/video/aux/build_data.py.
+// Targets of the auxiliary losses, from the training code (tactile_encoder) and the saved run configurations.
+// The recordings are Baoding policy observations; see paper_viz/video/aux/build_data.py.
 const policies = [
   {
     id: "p",
@@ -18,13 +18,7 @@ const policies = [
     color: COLORS.proprio,
     goals: [],
     chip: "Next joints",
-    title: "Next joint state",
-    weight: "0.05",
-    input:
-      "Joint positions, velocities and PD targets over four frames, and the action.",
-    target: "Position and velocity of every joint one step later.",
-    balance:
-      "Each joint's error is divided by how much that joint usually moves, so slow joints count as much as fast ones.",
+    target: "Joint position and velocity",
   },
   {
     id: "t",
@@ -33,13 +27,7 @@ const policies = [
     color: COLORS.touch,
     goals: ["Next joints"],
     chip: "Next touch",
-    title: "Next touch",
-    weight: "0.2",
-    input: "All 206 taxels over four frames, and the action.",
-    target:
-      "Each taxel's contact bit one step later, with its depth (D) or three-axis force (F).",
-    balance:
-      "Only a few taxels change in one step. Changing and unchanged taxels each make up half of the loss.",
+    target: "Contact and depth or force",
   },
   {
     id: "v",
@@ -48,26 +36,8 @@ const policies = [
     color: COLORS.vision,
     goals: ["Next joints"],
     chip: "Next image",
-    title: "Next image",
-    weight: "0.05",
-    input: "Four 48 × 48 RGB‑D wrist images, and the action.",
-    target: "The wrist image one step later, averaged down to 16 × 16 RGB‑D.",
-    balance:
-      "Most of the view stands still. Changing and unchanged pixels each make up half of the loss.",
+    target: "16 × 16 RGB‑D wrist image",
   },
-];
-
-const objectTargets = [
-  ["Baoding", "both balls, and how fast the pair turns"],
-  ["Toss, Fragile Shell", "+ spin and object size"],
-  ["Stick Slide", "position and speed along the slide"],
-  ["Handover", "relative to each palm at every step, + object size"],
-  [
-    "Peg Insertion, Gear Assembly",
-    "+ spin, whether it has entered, and the offset left to the hole or shaft",
-  ],
-  ["Tongs, Syringe", "+ spin, orientation, and hinge or plunger position"],
-  ["Texture ID", "+ spin, the texture under the hand, and those found so far"],
 ];
 const sprite = (src: string) => `background-image: url("${src}")`;
 ---
@@ -81,11 +51,8 @@ const sprite = (src: string) => `background-image: url("${src}")`;
 >
   <div class="aux-toolbar">
     <div>
-      <h3>What each policy learns to predict</h3>
-      <p class="research-muted">
-        Recorded Baoding observations. Each target is what the policy observes
-        one control step later.
-      </p>
+      <h3>Each policy also predicts its next observation</h3>
+      <p class="research-muted">Used only as a training loss.</p>
     </div>
     <div class="aux-player">
       <button
@@ -181,30 +148,16 @@ const sprite = (src: string) => `background-image: url("${src}")`;
                 </div>
               </div>
             )}
-            <p class="aux-key">
-              {policy.id === "p" && "Positions of the 22 hand joints"}
-              {policy.id === "t" && (
-                <>
-                  <i class="aux-key-depth" aria-hidden="true" /> contact depth
-                  <i class="aux-key-ring" aria-hidden="true" /> contact changed
-                </>
-              )}
-              {policy.id === "v" && "Color, with depth in the corner"}
-            </p>
           </div>
 
-          <div class="aux-title">
-            <h4>{policy.title}</h4>
-            <span>weight {policy.weight}</span>
-          </div>
-          <dl class="aux-facts">
-            <dt>From</dt>
-            <dd>{policy.input}</dd>
-            <dt>Predict</dt>
-            <dd>{policy.target}</dd>
-            <dt>Loss</dt>
-            <dd>{policy.balance}</dd>
-          </dl>
+          <p class="aux-target">
+            {policy.target}
+            {policy.id === "t" && (
+              <span class="aux-key">
+                <i aria-hidden="true" /> changed
+              </span>
+            )}
+          </p>
         </article>
       ))
     }
@@ -219,41 +172,12 @@ const sprite = (src: string) => `background-image: url("${src}")`;
       ></canvas>
     </div>
     <div>
-      <div class="aux-title">
-        <h4>Object state, estimated by all three</h4>
-        <span>weight 0.1</span>
-      </div>
-      <p>
-        A second head reads all of a policy's features together and estimates
-        where the object is and how it moves relative to the palm, right now. It
-        is trained while the hand is in contact with the object.
-      </p>
+      <h4>Object state, in all three</h4>
       <p class="research-muted">
-        P has to infer this from proprioception alone. T and V can also use what
-        they feel or see.
+        The object's position and velocity relative to the palm.
       </p>
-    </div>
-    <div>
-      <p class="aux-sub">Position and velocity, and per task</p>
-      <dl class="aux-tasks">
-        {
-          objectTargets.map(([task, target]) => (
-            <>
-              <dt>{task}</dt>
-              <dd>{target}</dd>
-            </>
-          ))
-        }
-      </dl>
     </div>
   </article>
-
-  <p class="aux-note">
-    The targets are used only in the training loss and never enter a policy's
-    input, and the prediction heads are not used at deployment. Distillation
-    trains on the teacher's actions alone; RL refinement gives the student the
-    two goals of P again.
-  </p>
 </section>
 
 <script>
@@ -555,7 +479,7 @@ const sprite = (src: string) => `background-image: url("${src}")`;
     /* Line up the goals, pictures and facts of the three policies. */
     .aux-grid .aux-card {
       display: grid;
-      grid-row: span 5;
+      grid-row: span 4;
       grid-template-rows: subgrid;
     }
   }
@@ -660,112 +584,40 @@ const sprite = (src: string) => `background-image: url("${src}")`;
     border-width: 1.5px 0 0 1.5px;
     background-origin: content-box;
   }
-  .aux-key {
+  .aux-target {
     display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2rem 0.8rem;
+    font-size: 0.8rem;
+  }
+  .aux-key {
+    display: inline-flex;
     align-items: center;
-    gap: 0.3rem 0.4rem;
+    gap: 0.35rem;
     color: var(--research-muted);
-    font-size: 0.72rem;
   }
   .aux-key i {
     width: 0.62rem;
     height: 0.62rem;
+    border: 1.5px solid var(--research-ink);
     border-radius: 50%;
   }
-  .aux-key-depth {
-    background: var(--aux-t);
-  }
-  .aux-key-ring {
-    margin-left: 0.5rem;
-    border: 1.5px solid var(--research-ink);
-  }
-  .aux-title {
+  .aux-object {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.2rem 0.8rem;
-  }
-  .aux-title span {
-    color: var(--research-muted);
-    font-size: 0.74rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .aux-facts,
-  .aux-tasks {
-    display: grid;
-    margin: 0;
-    font-size: 0.8rem;
-  }
-  .aux-facts {
-    grid-template-columns: auto 1fr;
-    align-content: start;
-    gap: 0.4rem 0.7rem;
-  }
-  .aux-facts dt {
-    color: var(--research-muted);
-    font-weight: 650;
-  }
-  .aux-facts dd,
-  .aux-tasks dd {
-    margin: 0;
-  }
-  .aux-object {
-    display: grid;
     align-items: center;
-    gap: 1rem 1.4rem;
+    justify-content: center;
+    gap: 0.8rem 1.6rem;
     margin-top: 0.9rem;
   }
-  .aux-object > * {
-    min-width: 0;
-  }
   .aux-object-view {
-    width: min(100%, 13rem);
-    margin-inline: auto;
+    width: 11rem;
     padding: 0.4rem;
     border-radius: 0.65rem;
     background: var(--research-surface);
   }
   .aux-object-view canvas {
     aspect-ratio: 1;
-  }
-  .aux-object p + p {
-    margin-top: 0.5rem;
-  }
-  .aux-object .aux-title {
-    margin-bottom: 0.45rem;
-  }
-  .aux-sub {
-    margin-bottom: 0.4rem;
-    color: var(--research-muted);
-    font-size: 0.74rem;
-    font-weight: 650;
-  }
-  .aux-tasks dt {
-    font-weight: 650;
-  }
-  .aux-tasks dd {
-    color: var(--research-muted);
-    margin-bottom: 0.3rem;
-  }
-  @media (min-width: 560px) {
-    .aux-tasks {
-      grid-template-columns: 10.5rem 1fr;
-      gap: 0.28rem 0.8rem;
-    }
-    .aux-tasks dd {
-      margin-bottom: 0;
-    }
-  }
-  @media (min-width: 900px) {
-    .aux-object {
-      grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1.45fr);
-    }
-  }
-  .aux-note {
-    margin-top: 0.9rem;
-    color: var(--research-muted);
-    font-size: 0.78rem;
   }
 </style>
