@@ -195,50 +195,52 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
     also: "1,000 sticks, 22–32 cm long; mass 50–250 g (log-uniform) per episode. All six sticks here weigh 100 g.",
   },
   handover: {
-    same: "Same closing command",
-    different: "different finger gains and delay",
-    speed: 0.1,
-    y: 71,
+    same: "Same transfer",
+    different: "different object size",
+    y: 84,
     items: zip(
-      [12.5, 27.4, 42.3, 57.4, 72.5, 87.6],
+      [14.5, 32.2, 50, 67.8, 85.5],
       (
         [
-          ["1.30", 0, 83, 1.33],
-          ["1.18", 0, 86, 1.36],
-          ["1.06", 1, 105, 1.55],
-          ["0.94", 2, 125, 1.75],
-          ["0.82", 3, 147, 1.97],
-          ["0.70", 3, 153, 2.03],
+          ["11.1", 119, false, 2.1],
+          ["14.8", 173, false, 2.75],
+          ["18.5", 165, true, 2.4],
+          ["24.6", 168, true, 2.4],
+          ["31.0", 186, true, 2.4],
         ] as const
-      ).map(([s, d, ms, at]) => ({
-        value: `×${s}`,
-        result: `${ms} ms`,
+      ).map(([cm, g, ok, at], i) => ({
+        value: cm,
+        unit: "cm",
+        result: ok ? "handed over" : "dropped",
+        short: ok ? "passed" : "dropped",
         at,
-        detail: `Gains ×${s}, delay ${d} step${d === 1 ? "" : "s"}: the index knuckle reaches 90% of its target ${ms} ms after the command.`,
+        good: ok,
+        bad: !ok,
+        detail: `${cm} cm long, ${g} g: ${
+          ok
+            ? i === 2
+              ? "the right hand catches its upper end and holds on."
+              : "the right hand gets a full grip before the left lets go."
+            : i === 0
+              ? "it ends below the right hand, which closes on air."
+              : "the right hand only catches its tip, and it slips out."
+        }`,
       })),
     ),
     axes: [
       {
-        name: "Finger gains",
-        unit: "",
-        axis: [0.65, 1.35],
+        name: "Object length",
+        unit: "cm",
+        axis: [7, 32.5],
         scale: "linear",
-        train: [0.7, 1.3],
-        labels: { train: "×0.7–1.3" },
-        values: [1.3, 1.18, 1.06, 0.94, 0.82, 0.7],
-      },
-      {
-        name: "Hand action delay",
-        unit: "steps",
-        axis: [-0.25, 3.25],
-        scale: "linear",
-        train: [0, 3],
-        labels: { train: "0–3 control steps (up to 50 ms)" },
-        values: [0, 0, 1, 2, 3, 3],
+        train: [11.1, 31.1],
+        ood: [8, 10.4],
+        labels: { train: "11–31 cm", ood: "8–10.4 cm" },
+        values: [11.1, 14.8, 18.5, 24.6, 31],
       },
     ],
-    note: "Each hand draws its own PD gains (stiffness ×s, damping ×√s) and action delay every episode, so the two hands never respond alike. The labels give the time to reach 90% of the commanded angle.",
-    also: "100 objects of 40–300 g; the tests use four unseen shape families.",
+    note: "The right hand always closes 13.5 cm above the left, which then lets go. A long object leaves it plenty to hold; a short one does not, so where and how the hands meet has to change with the object.",
+    also: "8 shape families (tests use 4 unseen ones); mass 40–300 g; friction 0.50–1.09; finger gains ×0.7–1.3 and hand action delay up to 50 ms, drawn per hand.",
   },
   "peg-insertion": {
     same: "Same 1.25 mm misalignment",
@@ -278,43 +280,52 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
     also: "1,000 convex pegs; hole depth 10–20 mm and offset up to ±12.5 mm; mass 30–120 g; friction 0.3–0.8.",
   },
   "gear-assembly": {
-    same: "Same sweep",
-    different: "different shaft offset",
-    y: 70,
+    same: "Same press and turn",
+    different: "different gear size and tooth alignment",
+    y: 80,
     items: zip(
-      [14.5, 28.4, 42.6, 57.4, 71.6, 85.5],
+      [15.2, 28.9, 42.6, 57.4, 70.9, 84.7],
       (
         [
-          [14, "2.0", 1.2],
-          [16, "4.6", 1.5],
-          [18, "7.2", 1.8],
-          [20, "9.8", 2.1],
-          [22, "12.4", 2.4],
-          [24, "15.0", 2.7],
+          [24, "1.0", "0.6", 1.1],
+          [22, "3.0", "2.5", 1.5],
+          [20, "5.3", "5.0", 1.95],
+          [18, "7.7", "7.2", 2.32],
+          [16, "10.0", "9.3", 2.65],
+          [14, "12.3", "11.9", 3.07],
         ] as const
-      ).map(([teeth, d, t]) => ({
-        value: d,
-        unit: "mm",
-        result: `found in ${t} s`,
-        short: `${t} s`,
-        at: t + 0.35,
-        detail: `${teeth}-tooth gear, shaft ${d} mm from the bore's edge: the gear drops onto it after ${t} s.`,
+      ).map(([teeth, off, turn, at]) => ({
+        value: `${teeth}`,
+        unit: "teeth",
+        result: `meshes at ${Number(turn) < 4 ? turn : Math.round(Number(turn))}°`,
+        short: `${turn}°`,
+        at,
+        good: true,
+        detail: `${teeth} teeth, ${off}° out of mesh: it drops between the fixed gears after turning ${turn}°.`,
       })),
     ),
     axes: [
       {
-        name: "Shaft offset",
-        unit: "mm",
-        axis: [0, 23],
+        name: "Gear size",
+        unit: "teeth",
+        axis: [13, 25],
         scale: "linear",
-        train: [2, 15],
-        ood: [15, 22],
-        labels: { train: "2–15 mm", ood: "15–22 mm" },
-        values: [2, 4.6, 7.2, 9.8, 12.4, 15],
+        train: [14, 24],
+        labels: { train: "14–24 teeth (48–78 mm wide)" },
+        values: [24, 22, 20, 18, 16, 14],
+      },
+      {
+        name: "Tooth misalignment",
+        unit: "°",
+        axis: [0, 13.6],
+        scale: "linear",
+        train: [0, 12.86],
+        labels: { train: "up to half a tooth pitch (7.5–12.9°)" },
+        values: [1, 3, 5.3, 7.7, 10, 12.3],
       },
     ],
-    note: "The shaft is hidden under the gear, 2–15 mm from the edge of the bore. Pressed lightly and swept at 10 mm/s, each gear drops only when its bore passes over the shaft.",
-    also: "1,000 gears (14–24 teeth, bore clearance 0.3–1.0 mm); shaft 5–15 mm below; mass 40–150 g; friction ×0.5–1.0.",
+    note: "The red gear has to mesh with two fixed gears at once. Pressed and turned alike, each one drops in only when its teeth line up, and a smaller gear, with its wider pitch, can have further to turn.",
+    also: "1,000 gears; shaft hidden 2–15 mm from the bore (tests: 15–22 mm) and 5–15 mm below; bore clearance 0.3–1.0 mm; mass 40–150 g; friction ×0.5–1.0.",
   },
   tongs: {
     same: "Same squeeze",
