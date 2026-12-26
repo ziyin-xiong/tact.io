@@ -154,7 +154,7 @@ const initialPos = (index: number) => {
       let userPaused = reduceMotion;
       // The current clip has ended, but the reader is still viewing this task.
       let held = false;
-      // Keep the selected task in place once the reader interacts with its physics sliders.
+      // Keep the selected task in place once the reader interacts with its randomization panel.
       let pinned = false;
       // Count time from when the selected task is actually shown on screen.
       const MIN_DWELL = 8000;
@@ -303,15 +303,12 @@ const initialPos = (index: number) => {
         if (held) finishCurrent();
       });
 
-      // Pin before the first input, including keyboard focus and touch drags.
-      const pinSlider = (event: Event) => {
-        if (event.target instanceof HTMLInputElement && event.target.matches(".tp-range")) pinned = true;
+      // Stay on this task once the reader uses its randomization panel.
+      const pinPanel = (event: Event) => {
+        if (event.target instanceof Element && event.target.closest("[data-task-physics] button")) pinned = true;
       };
-      root.addEventListener("focusin", pinSlider);
-      root.addEventListener("pointerdown", pinSlider);
-      root.addEventListener("task-physics:input", () => {
-        pinned = true;
-      });
+      root.addEventListener("focusin", pinPanel);
+      root.addEventListener("pointerdown", pinPanel);
 
       // Swipe on touch screens.
       let startX = 0;
