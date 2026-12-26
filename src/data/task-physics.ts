@@ -199,14 +199,13 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
     different: "different object size",
     y: 84,
     items: zip(
-      [14.5, 32.2, 50, 67.8, 85.5],
+      [16.6, 38.9, 61.1, 83.4],
       (
         [
           ["11.1", 119, false, 2.1],
           ["14.8", 173, false, 2.75],
           ["18.5", 165, true, 2.4],
           ["24.6", 168, true, 2.4],
-          ["31.0", 186, true, 2.4],
         ] as const
       ).map(([cm, g, ok, at], i) => ({
         value: cm,
@@ -236,7 +235,7 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
         train: [11.1, 31.1],
         ood: [8, 10.4],
         labels: { train: "11–31 cm", ood: "8–10.4 cm" },
-        values: [11.1, 14.8, 18.5, 24.6, 31],
+        values: [11.1, 14.8, 18.5, 24.6],
       },
     ],
     note: "The right hand always closes 13.5 cm above the left, which then lets go. A long object leaves it plenty to hold; a short one does not, so where and how the hands meet has to change with the object.",
@@ -280,40 +279,31 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
     also: "1,000 convex pegs; hole depth 10–20 mm and offset up to ±12.5 mm; mass 30–120 g; friction 0.3–0.8.",
   },
   "gear-assembly": {
-    same: "Same press and turn",
+    same: "Same press, same 6° turn",
     different: "different gear size and tooth alignment",
-    y: 80,
+    y: 84,
     items: zip(
-      [15.2, 28.9, 42.6, 57.4, 70.9, 84.7],
+      [17.5, 38.4, 61.5, 82.1],
       (
         [
-          [24, "1.0", "0.6", 1.1],
-          [22, "3.0", "2.5", 1.5],
-          [20, "5.3", "5.0", 1.95],
-          [18, "7.7", "7.2", 2.32],
-          [16, "10.0", "9.3", 2.65],
-          [14, "12.3", "11.9", 3.07],
+          [24, "2.5", "2.2", 1.48],
+          [20, "5.0", "4.7", 1.9],
+          [17, "8.5", "", 2.05],
+          [14, "12.0", "", 2.05],
         ] as const
       ).map(([teeth, off, turn, at]) => ({
-        value: `${teeth}`,
-        unit: "teeth",
-        result: `meshes at ${Number(turn) < 4 ? turn : Math.round(Number(turn))}°`,
-        short: `${turn}°`,
+        value: `${off}°`,
+        unit: "off",
+        result: turn ? "meshes" : "blocked",
         at,
-        good: true,
-        detail: `${teeth} teeth, ${off}° out of mesh: it drops between the fixed gears after turning ${turn}°.`,
+        good: Boolean(turn),
+        bad: !turn,
+        detail: turn
+          ? `${teeth} teeth, ${off}° out of mesh: it drops between the fixed gears after turning ${turn}°.`
+          : `${teeth} teeth, ${off}° out of mesh: the 6° turn is not enough, and it stays on top of the teeth.`,
       })),
     ),
     axes: [
-      {
-        name: "Gear size",
-        unit: "teeth",
-        axis: [13, 25],
-        scale: "linear",
-        train: [14, 24],
-        labels: { train: "14–24 teeth (48–78 mm wide)" },
-        values: [24, 22, 20, 18, 16, 14],
-      },
       {
         name: "Tooth misalignment",
         unit: "°",
@@ -321,10 +311,19 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
         scale: "linear",
         train: [0, 12.86],
         labels: { train: "up to half a tooth pitch (7.5–12.9°)" },
-        values: [1, 3, 5.3, 7.7, 10, 12.3],
+        values: [2.5, 5, 8.5, 12],
+      },
+      {
+        name: "Gear size",
+        unit: "teeth",
+        axis: [13, 25],
+        scale: "linear",
+        train: [14, 24],
+        labels: { train: "14–24 teeth (48–78 mm wide)" },
+        values: [24, 20, 17, 14],
       },
     ],
-    note: "The red gear has to mesh with two fixed gears at once. Pressed and turned alike, each one drops in only when its teeth line up, and a smaller gear, with its wider pitch, can have further to turn.",
+    note: "The red gear has to mesh with two fixed gears at once, and it only drops in when its teeth line up. The same turn seats one gear and leaves another stuck on top, so no fixed motion works for all of them.",
     also: "1,000 gears; shaft hidden 2–15 mm from the bore (tests: 15–22 mm) and 5–15 mm below; bore clearance 0.3–1.0 mm; mass 40–150 g; friction ×0.5–1.0.",
   },
   tongs: {
