@@ -23,6 +23,7 @@ import Video from "./components/Video.astro";
 import TaskGallery from "./components/TaskGallery.astro";
 import TactileSimulation from "./components/TactileSimulation.astro";
 import TACTPipeline from "./components/TACTPipeline.astro";
+import AuxiliaryGoals from "./components/AuxiliaryGoals.astro";
 import ResultsExplorer from "./components/ResultsExplorer.astro";
 import WhyTouchTransfers from "./components/WhyTouchTransfers.astro";
 import RealWorld from "./components/RealWorld.astro";
@@ -67,7 +68,14 @@ import demoVideo from "./assets/demo_video.mp4";
         { label: "Randomization", href: "#randomization" },
       ],
     },
-    { label: "TACT Method", href: "#tact" },
+    {
+      label: "TACT Method",
+      href: "#tact",
+      children: [
+        { label: "Training Pipeline", href: "#training-pipeline" },
+        { label: "Auxiliary Goals", href: "#auxiliary-goals" },
+      ],
+    },
     {
       label: "Results",
       href: "#results",
@@ -279,6 +287,18 @@ Our simulated spherical taxels cover the phalanges and palm. Each measures conta
 <Wide>
   <div class="mx-auto max-w-6xl px-2">
     <TACTPipeline />
+  </div>
+</Wide>
+
+<div id="auxiliary-goals" class="scroll-mt-24"></div>
+
+### Auxiliary Training Goals
+
+During reinforcement learning, every policy also predicts what its own senses will report after its next action. This trains its encoders even when the reward says little.
+
+<Wide>
+  <div class="mx-auto max-w-6xl px-2">
+    <AuxiliaryGoals />
   </div>
 </Wide>
 

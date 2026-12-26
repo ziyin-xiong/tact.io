@@ -1,0 +1,771 @@
+---
+import { Icon } from "astro-icon/components";
+import imageNow from "../assets/method/aux-image-now.webp";
+import depthNow from "../assets/method/aux-depth-now.webp";
+import imageNext from "../assets/method/aux-image-next.png";
+import depthNext from "../assets/method/aux-depth-next.png";
+import rollout from "../data/aux-rollout.json";
+import { COLORS } from "../data/results";
+import "../styles/research.css";
+
+// Targets, inputs and weights of the auxiliary losses, from the training code (tactile_encoder) and the saved run
+// configurations. The recordings are Baoding policy observations; see paper_viz/video/aux/build_data.py.
+const policies = [
+  {
+    id: "p",
+    letter: "P",
+    name: "Proprioception policy",
+    color: COLORS.proprio,
+    goals: [],
+    chip: "Next joints",
+    title: "Next joint state",
+    weight: "0.05",
+    input:
+      "Joint positions, velocities and PD targets over four frames, and the action.",
+    target: "Position and velocity of every joint one step later.",
+    balance:
+      "Each joint's error is divided by how much that joint usually moves, so slow joints count as much as fast ones.",
+  },
+  {
+    id: "t",
+    letter: "T",
+    name: "Touch policy",
+    color: COLORS.touch,
+    goals: ["Next joints"],
+    chip: "Next touch",
+    title: "Next touch",
+    weight: "0.2",
+    input: "All 206 taxels over four frames, and the action.",
+    target:
+      "Each taxel's contact bit one step later, with its depth (D) or three-axis force (F).",
+    balance:
+      "Only a few taxels change in one step. Changing and unchanged taxels each make up half of the loss.",
+  },
+  {
+    id: "v",
+    letter: "V",
+    name: "Vision policy",
+    color: COLORS.vision,
+    goals: ["Next joints"],
+    chip: "Next image",
+    title: "Next image",
+    weight: "0.05",
+    input: "Four 48 × 48 RGB‑D wrist images, and the action.",
+    target: "The wrist image one step later, averaged down to 16 × 16 RGB‑D.",
+    balance:
+      "Most of the view stands still. Changing and unchanged pixels each make up half of the loss.",
+  },
+];
+
+const objectTargets = [
+  ["Baoding", "both balls, and how fast the pair turns"],
+  ["Toss, Fragile Shell", "+ spin and object size"],
+  ["Stick Slide", "position and speed along the slide"],
+  ["Handover", "relative to each palm at every step, + object size"],
+  [
+    "Peg Insertion, Gear Assembly",
+    "+ spin, whether it has entered, and the offset left to the hole or shaft",
+  ],
+  ["Tongs, Syringe", "+ spin, orientation, and hinge or plunger position"],
+  ["Texture ID", "+ spin, the texture under the hand, and those found so far"],
+];
+const sprite = (src: string) => `background-image: url("${src}")`;
+---
+
+<section
+  class="research-panel not-prose aux"
+  data-aux
+  data-steps={rollout.steps}
+  style={`--steps: ${rollout.steps}; --aux-step: 0`}
+  aria-label="Auxiliary training goals of the proprioception, touch and vision policies"
+>
+  <div class="aux-toolbar">
+    <div>
+      <h3>What each policy learns to predict</h3>
+      <p class="research-muted">
+        Recorded Baoding observations. Each target is what the policy observes
+        one control step later.
+      </p>
+    </div>
+    <div class="aux-player">
+      <button
+        type="button"
+        class="research-button aux-play"
+        data-aux-play
+        aria-label="Play recording"
+        aria-pressed="false"
+      >
+        <span data-play-icon><Icon name="ri:play-fill" /></span>
+        <span data-pause-icon hidden><Icon name="ri:pause-fill" /></span>
+      </button>
+      <div class="research-range">
+        <label for="aux-step"
+          >Control step <output data-aux-out for="aux-step">1</output></label
+        >
+        <input
+          id="aux-step"
+          type="range"
+          min="1"
+          max={rollout.steps}
+          step="1"
+          value="1"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="aux-grid">
+    {
+      policies.map((policy) => (
+        <article
+          class="research-card aux-card"
+          style={`--policy: ${policy.color}`}
+        >
+          <header class="aux-head">
+            <span class="aux-letter" aria-hidden="true">
+              {policy.letter}
+            </span>
+            <h4>{policy.name}</h4>
+          </header>
+          <ul class="aux-goals" aria-label={`Goals of the ${policy.name}`}>
+            {policy.goals.map((goal) => (
+              <li>{goal}</li>
+            ))}
+            <li class="aux-own">{policy.chip}</li>
+            <li>Object state</li>
+          </ul>
+
+          <div class="aux-view">
+            <div class="aux-labels" aria-hidden="true">
+              <span>Observed</span>
+              <span>Target: next step</span>
+            </div>
+            {policy.id === "p" && (
+              <canvas
+                data-aux-joints
+                role="img"
+                aria-label="Traces of 22 hand joints up to the current step, with the next step marked as the target"
+              />
+            )}
+            {policy.id === "t" && (
+              <div class="aux-pair">
+                <canvas
+                  data-aux-taxels="0"
+                  role="img"
+                  aria-label="Taxels in contact at the current step, seen facing the palm"
+                />
+                <canvas
+                  data-aux-taxels="1"
+                  role="img"
+                  aria-label="Taxels in contact one step later; taxels whose contact changed are ringed"
+                />
+              </div>
+            )}
+            {policy.id === "v" && (
+              <div class="aux-pair">
+                <div
+                  class="aux-frame"
+                  role="img"
+                  aria-label="48 by 48 wrist image and depth at the current step"
+                >
+                  <i style={sprite(imageNow.src)} />
+                  <i class="aux-depth" style={sprite(depthNow.src)} />
+                </div>
+                <div
+                  class="aux-frame"
+                  role="img"
+                  aria-label="Wrist image and depth one step later, averaged to 16 by 16"
+                >
+                  <i style={sprite(imageNext.src)} />
+                  <i class="aux-depth" style={sprite(depthNext.src)} />
+                </div>
+              </div>
+            )}
+            <p class="aux-key">
+              {policy.id === "p" && "Positions of the 22 hand joints"}
+              {policy.id === "t" && (
+                <>
+                  <i class="aux-key-depth" aria-hidden="true" /> contact depth
+                  <i class="aux-key-ring" aria-hidden="true" /> contact changed
+                </>
+              )}
+              {policy.id === "v" && "Color, with depth in the corner"}
+            </p>
+          </div>
+
+          <div class="aux-title">
+            <h4>{policy.title}</h4>
+            <span>weight {policy.weight}</span>
+          </div>
+          <dl class="aux-facts">
+            <dt>From</dt>
+            <dd>{policy.input}</dd>
+            <dt>Predict</dt>
+            <dd>{policy.target}</dd>
+            <dt>Loss</dt>
+            <dd>{policy.balance}</dd>
+          </dl>
+        </article>
+      ))
+    }
+  </div>
+
+  <article class="research-card aux-object">
+    <div class="aux-object-view">
+      <canvas
+        data-aux-object
+        role="img"
+        aria-label="Both Baoding balls over the palm, with arrows for their velocities"
+      ></canvas>
+    </div>
+    <div>
+      <div class="aux-title">
+        <h4>Object state, estimated by all three</h4>
+        <span>weight 0.1</span>
+      </div>
+      <p>
+        A second head reads all of a policy's features together and estimates
+        where the object is and how it moves relative to the palm, right now. It
+        is trained while the hand is in contact with the object.
+      </p>
+      <p class="research-muted">
+        P has to infer this from proprioception alone. T and V can also use what
+        they feel or see.
+      </p>
+    </div>
+    <div>
+      <p class="aux-sub">Position and velocity, and per task</p>
+      <dl class="aux-tasks">
+        {
+          objectTargets.map(([task, target]) => (
+            <>
+              <dt>{task}</dt>
+              <dd>{target}</dd>
+            </>
+          ))
+        }
+      </dl>
+    </div>
+  </article>
+
+  <p class="aux-note">
+    The targets are used only in the training loss and never enter a policy's
+    input, and the prediction heads are not used at deployment. Distillation
+    trains on the teacher's actions alone; RL refinement gives the student the
+    two goals of P again.
+  </p>
+</section>
+
+<script>
+  import rollout from "../data/aux-rollout.json";
+  import { updateRangeTrack } from "../lib/research-controls";
+
+  const bytes = (text: string) =>
+    Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  const STEPS_PER_SECOND = 7;
+
+  function setupAuxiliaryGoals() {
+    for (const root of document.querySelectorAll<HTMLElement>("[data-aux]")) {
+      if (root.dataset.ready) continue;
+      root.dataset.ready = "true";
+      const joints = bytes(rollout.q);
+      const xy = bytes(rollout.xy);
+      const depth = bytes(rollout.depth);
+      const { steps, past, taxels } = rollout;
+      const slider = root.querySelector<HTMLInputElement>("#aux-step")!;
+      const output = root.querySelector<HTMLOutputElement>("[data-aux-out]")!;
+      const play = root.querySelector<HTMLButtonElement>("[data-aux-play]")!;
+      const jointCanvas =
+        root.querySelector<HTMLCanvasElement>("[data-aux-joints]")!;
+      const taxelCanvases = Array.from(
+        root.querySelectorAll<HTMLCanvasElement>("[data-aux-taxels]"),
+      );
+      const objectCanvas =
+        root.querySelector<HTMLCanvasElement>("[data-aux-object]")!;
+      let step = 0;
+      let playing = false;
+      let visible = false;
+      let last = 0;
+
+      const color = (name: string) =>
+        getComputedStyle(root).getPropertyValue(name).trim();
+      const context = (canvas: HTMLCanvasElement) => {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (canvas.width !== Math.round(width * ratio))
+          canvas.width = Math.round(width * ratio);
+        if (canvas.height !== Math.round(height * ratio))
+          canvas.height = Math.round(height * ratio);
+        const ctx = canvas.getContext("2d")!;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        return { ctx, width, height };
+      };
+
+      const drawJoints = () => {
+        const { ctx, width, height } = context(jointCanvas);
+        const split = width * 0.76;
+        const next = (split + width) / 2;
+        const dx = (split - 8) / past;
+        const now = past + step;
+        ctx.fillStyle = color("--aux-band");
+        ctx.fillRect(split, 0, width - split, height);
+        // The four frames the policy reads.
+        ctx.fillRect(split - 8 - 3.5 * dx, 0, 4 * dx, height);
+        ctx.strokeStyle = ctx.fillStyle = color("--aux-p");
+        for (let joint = 0; joint < rollout.joints; joint++) {
+          const y = (k: number) =>
+            height -
+            5 -
+            (joints[k * rollout.joints + joint] / 255) * (height - 10);
+          ctx.globalAlpha = 0.35 + 0.55 * ((joint * 7) % 11) * 0.1;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          for (let k = now - past; k <= now; k++) {
+            const x = split - 8 - (now - k) * dx;
+            if (k === now - past) ctx.moveTo(x, y(k));
+            else ctx.lineTo(x, y(k));
+          }
+          ctx.stroke();
+          ctx.setLineDash([2, 3]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(split - 8, y(now));
+          ctx.lineTo(next, y(now + 1));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(next, y(now + 1), 2.4, 0, 7);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      };
+
+      const drawTaxels = (
+        canvas: HTMLCanvasElement,
+        frame: number,
+        previous: number | null,
+        faint = false,
+      ) => {
+        const { ctx, width, height } = context(canvas);
+        const size = Math.min(width, height);
+        const ox = (width - size) / 2;
+        const oy = (height - size) / 2;
+        const at = (i: number) => {
+          const k = (frame * taxels + i) * 2;
+          return [
+            ox + (xy[k] / 255) * size,
+            oy + size - (xy[k + 1] / 255) * size,
+          ];
+        };
+        const idle = color("--aux-idle");
+        const touch = color("--aux-t");
+        const ring = color("--research-ink");
+        // Taxels outside the view sit on its border in the data.
+        const inside = (i: number) => {
+          const k = (frame * taxels + i) * 2;
+          return xy[k] % 255 > 0 && xy[k + 1] % 255 > 0;
+        };
+        for (let i = 0; i < taxels; i++) {
+          if (!inside(i)) continue;
+          const [x, y] = at(i);
+          ctx.fillStyle = idle;
+          ctx.beginPath();
+          ctx.arc(x, y, rollout.radius[i] * size * 0.62, 0, 7);
+          ctx.fill();
+        }
+        if (faint) return { ctx, size, ox, oy };
+        for (let i = 0; i < taxels; i++) {
+          if (!inside(i)) continue;
+          const value = depth[frame * taxels + i];
+          const before =
+            previous === null ? value : depth[previous * taxels + i];
+          const [x, y] = at(i);
+          const r = rollout.radius[i] * size;
+          if (value) {
+            ctx.globalAlpha = 0.35 + 0.65 * (value / 255);
+            ctx.fillStyle = touch;
+            ctx.beginPath();
+            ctx.arc(x, y, r * (0.8 + 0.8 * (value / 255)), 0, 7);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          if (value > 0 !== before > 0) {
+            ctx.strokeStyle = ring;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(x, y, r * 1.6 + 1.5, 0, 7);
+            ctx.stroke();
+          }
+        }
+        return { ctx, size, ox, oy };
+      };
+
+      const drawObject = () => {
+        const { ctx, size, ox, oy } = drawTaxels(
+          objectCanvas,
+          step,
+          null,
+          true,
+        );
+        const fills = [color("--aux-ball-a"), color("--aux-ball-b")];
+        const ink = color("--research-ink");
+        const radius = (0.021 / rollout.span) * size;
+        rollout.ball[step].forEach(([bx, by], i) => {
+          const x = ox + bx * size;
+          const y = oy + size - by * size;
+          ctx.globalAlpha = 0.82;
+          ctx.fillStyle = fills[i];
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, 7);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          // Arrow: the distance covered in 0.15 s.
+          const [vx, vy] = rollout.vel[step][i];
+          const dx = ((vx * 0.15) / rollout.span) * size;
+          const dy = ((-vy * 0.15) / rollout.span) * size;
+          const length = Math.hypot(dx, dy);
+          ctx.fillStyle = ink;
+          ctx.beginPath();
+          ctx.arc(x, y, 2, 0, 7);
+          ctx.fill();
+          if (length < 4) return;
+          const angle = Math.atan2(dy, dx);
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + dx, y + dy);
+          for (const side of [2.6, -2.6]) {
+            ctx.moveTo(x + dx, y + dy);
+            ctx.lineTo(
+              x + dx + 6 * Math.cos(angle + side),
+              y + dy + 6 * Math.sin(angle + side),
+            );
+          }
+          ctx.stroke();
+        });
+      };
+
+      const draw = () => {
+        root.style.setProperty("--aux-step", String(step));
+        slider.value = String(step + 1);
+        output.value = String(step + 1);
+        updateRangeTrack(slider);
+        drawJoints();
+        drawTaxels(taxelCanvases[0], step, null);
+        drawTaxels(taxelCanvases[1], step + 1, step);
+        drawObject();
+      };
+
+      const tick = (time: number) => {
+        if (!playing || !visible) return;
+        if (time - last >= 1000 / STEPS_PER_SECOND) {
+          last = time;
+          step = (step + 1) % steps;
+          draw();
+        }
+        requestAnimationFrame(tick);
+      };
+      const setPlaying = (value: boolean) => {
+        const start = value && !playing;
+        playing = value;
+        play.setAttribute("aria-pressed", String(value));
+        play.setAttribute(
+          "aria-label",
+          value ? "Pause recording" : "Play recording",
+        );
+        play.querySelector<HTMLElement>("[data-play-icon]")!.hidden = value;
+        play.querySelector<HTMLElement>("[data-pause-icon]")!.hidden = !value;
+        if (start && visible) requestAnimationFrame(tick);
+      };
+
+      play.addEventListener("click", () => setPlaying(!playing));
+      slider.addEventListener("input", () => {
+        setPlaying(false);
+        step = Number(slider.value) - 1;
+        draw();
+      });
+      new IntersectionObserver(([entry]) => {
+        const start = entry.isIntersecting && !visible;
+        visible = entry.isIntersecting;
+        if (start && playing) requestAnimationFrame(tick);
+      }).observe(root);
+      new ResizeObserver(draw).observe(root);
+      new MutationObserver(draw).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+      draw();
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        setPlaying(true);
+    }
+  }
+
+  setupAuxiliaryGoals();
+  document.addEventListener("astro:after-swap", setupAuxiliaryGoals);
+</script>
+
+<style>
+  .aux {
+    --aux-p: #9b4f9b;
+    --aux-t: #d55e00;
+    --aux-idle: #c3cde0;
+    --aux-band: rgb(140 120 216 / 0.09);
+    --aux-ball-a: #4a7fc1;
+    --aux-ball-b: #d9b45b;
+  }
+  :global(:root[data-theme="dark"]) .aux {
+    --aux-p: #d79ad7;
+    --aux-t: #f58a45;
+    --aux-idle: #3b4766;
+    --aux-band: rgb(180 165 245 / 0.12);
+  }
+  .aux-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem 2rem;
+    margin-bottom: 1rem;
+  }
+  .aux-player {
+    display: grid;
+    grid-template-columns: auto minmax(9rem, 14rem);
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .aux-play {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    min-height: 2.2rem;
+    padding: 0;
+    font-size: 1rem;
+  }
+  .aux-grid {
+    display: grid;
+    gap: 0.9rem;
+  }
+  @media (min-width: 900px) {
+    .aux-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    /* Line up the goals, pictures and facts of the three policies. */
+    .aux-grid .aux-card {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+    }
+  }
+  .aux-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border-top: 3px solid var(--policy);
+  }
+  .aux-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .aux-letter {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 0.5rem;
+    background: var(--policy);
+    color: #fff;
+    font-weight: 750;
+  }
+  .aux-goals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    align-content: start;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .aux-goals li {
+    padding: 0.16rem 0.44rem;
+    border: 1px solid var(--research-border);
+    border-radius: 999px;
+    color: var(--research-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .aux-goals .aux-own {
+    border-color: color-mix(in srgb, var(--policy) 60%, transparent);
+    background: color-mix(in srgb, var(--policy) 13%, transparent);
+    color: var(--research-ink);
+  }
+  .aux-view {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.6rem;
+    border-radius: 0.65rem;
+    background: var(--research-surface);
+  }
+  .aux-labels {
+    display: flex;
+    justify-content: space-between;
+    color: var(--research-muted);
+    font-size: 0.72rem;
+    font-weight: 650;
+  }
+  .aux-view canvas,
+  .aux-object-view canvas {
+    display: block;
+    width: 100%;
+  }
+  .aux-view > canvas {
+    aspect-ratio: 2.06;
+  }
+  .aux-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .aux-pair > * {
+    aspect-ratio: 1;
+    border-radius: 0.45rem;
+    background-color: color-mix(
+      in srgb,
+      var(--tact-card) 70%,
+      var(--research-surface)
+    );
+  }
+  .aux-frame {
+    position: relative;
+    overflow: hidden;
+  }
+  .aux-frame i {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-position: calc(var(--aux-step) * 100% / (var(--steps) - 1)) 0;
+    background-size: calc(var(--steps) * 100%) 100%;
+    image-rendering: pixelated;
+  }
+  .aux-frame .aux-depth {
+    inset: auto 0 0 auto;
+    width: 36%;
+    height: 36%;
+    border: 1.5px solid #fff;
+    border-width: 1.5px 0 0 1.5px;
+    background-origin: content-box;
+  }
+  .aux-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.4rem;
+    color: var(--research-muted);
+    font-size: 0.72rem;
+  }
+  .aux-key i {
+    width: 0.62rem;
+    height: 0.62rem;
+    border-radius: 50%;
+  }
+  .aux-key-depth {
+    background: var(--aux-t);
+  }
+  .aux-key-ring {
+    margin-left: 0.5rem;
+    border: 1.5px solid var(--research-ink);
+  }
+  .aux-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 0.8rem;
+  }
+  .aux-title span {
+    color: var(--research-muted);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .aux-facts,
+  .aux-tasks {
+    display: grid;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+  .aux-facts {
+    grid-template-columns: auto 1fr;
+    align-content: start;
+    gap: 0.4rem 0.7rem;
+  }
+  .aux-facts dt {
+    color: var(--research-muted);
+    font-weight: 650;
+  }
+  .aux-facts dd,
+  .aux-tasks dd {
+    margin: 0;
+  }
+  .aux-object {
+    display: grid;
+    align-items: center;
+    gap: 1rem 1.4rem;
+    margin-top: 0.9rem;
+  }
+  .aux-object > * {
+    min-width: 0;
+  }
+  .aux-object-view {
+    width: min(100%, 13rem);
+    margin-inline: auto;
+    padding: 0.4rem;
+    border-radius: 0.65rem;
+    background: var(--research-surface);
+  }
+  .aux-object-view canvas {
+    aspect-ratio: 1;
+  }
+  .aux-object p + p {
+    margin-top: 0.5rem;
+  }
+  .aux-object .aux-title {
+    margin-bottom: 0.45rem;
+  }
+  .aux-sub {
+    margin-bottom: 0.4rem;
+    color: var(--research-muted);
+    font-size: 0.74rem;
+    font-weight: 650;
+  }
+  .aux-tasks dt {
+    font-weight: 650;
+  }
+  .aux-tasks dd {
+    color: var(--research-muted);
+    margin-bottom: 0.3rem;
+  }
+  @media (min-width: 560px) {
+    .aux-tasks {
+      grid-template-columns: 10.5rem 1fr;
+      gap: 0.28rem 0.8rem;
+    }
+    .aux-tasks dd {
+      margin-bottom: 0;
+    }
+  }
+  @media (min-width: 900px) {
+    .aux-object {
+      grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1.45fr);
+    }
+  }
+  .aux-note {
+    margin-top: 0.9rem;
+    color: var(--research-muted);
+    font-size: 0.78rem;
+  }
+</style>
