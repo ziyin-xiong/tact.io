@@ -51,7 +51,10 @@ const sprite = (src: string) => `background-image: url("${src}")`;
 >
   <div class="aux-toolbar">
     <div>
-      <h3>Each policy also predicts its next observation</h3>
+      <h3>
+        Each policy also predicts its next observation and estimates the current
+        object state
+      </h3>
       <p class="research-muted">Used only as a training loss.</p>
     </div>
     <div class="aux-player">
@@ -164,7 +167,7 @@ const sprite = (src: string) => `background-image: url("${src}")`;
       <header class="aux-head">
         <h4>Object state</h4>
       </header>
-      <ul class="aux-goals" aria-label="Predicted by all three policies">
+      <ul class="aux-goals" aria-label="Estimated by all three policies">
         {
           policies.map((policy) => (
             <li class="aux-own" style={`--policy: ${policy.color}`}>
@@ -175,13 +178,13 @@ const sprite = (src: string) => `background-image: url("${src}")`;
       </ul>
       <div class="aux-view">
         <div class="aux-labels" aria-hidden="true">
-          <span>Target</span>
+          <span>Target: current</span>
         </div>
         <div class="aux-object-view">
           <canvas
             data-aux-object
             role="img"
-            aria-label="Both Baoding balls over the palm, with arrows for their velocities"
+            aria-label="Both Baoding balls over the palm at the current step, with arrows for their velocities"
           ></canvas>
         </div>
       </div>
