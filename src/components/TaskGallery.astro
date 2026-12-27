@@ -20,10 +20,12 @@ type Task = {
 interface Props {
   tasks: Task[];
   label?: string;
+  /** Small line above the clips, such as where they come from. */
+  note?: string;
   randomizationId?: string;
 }
 
-const { tasks, label = "Task rollouts", randomizationId } = Astro.props;
+const { tasks, label = "Task rollouts", note, randomizationId } = Astro.props;
 
 const videoFiles = import.meta.glob<string>("../assets/touchdexbench/*.mp4", {
   eager: true,
@@ -63,6 +65,7 @@ const initialPos = (index: number) => {
 ---
 
 <section class="tg not-prose full-bleed" data-task-gallery aria-roledescription="carousel" aria-label={label}>
+  {note && <p class="tg-note">{note}</p>}
   <div class="tg-stage" data-stage tabindex="0" aria-label={`${label}. Use the left and right arrow keys to switch tasks.`}>
     {
       items.map((item, index) => (
@@ -655,6 +658,13 @@ const initialPos = (index: number) => {
     text-wrap: pretty;
   }
 
+  .tg-note {
+    margin: -0.8rem 1rem 0.3rem;
+    color: rgb(113 113 122);
+    font-size: 0.95rem;
+    text-align: center;
+  }
+
   .tg-var {
     margin: 0.35rem 0 0;
     color: rgb(113 113 122);
@@ -665,7 +675,7 @@ const initialPos = (index: number) => {
     color: rgb(212 212 216);
   }
 
-  :global(:root[data-theme="dark"]) .tg-var {
+  :global(:root[data-theme="dark"]) :is(.tg-note, .tg-var) {
     color: rgb(161 161 170);
   }
 
