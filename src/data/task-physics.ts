@@ -203,9 +203,9 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
       (
         [
           ["11.1", 119, false, 2.1],
-          ["14.8", 173, false, 2.75],
-          ["18.5", 165, true, 2.4],
-          ["24.6", 168, true, 2.4],
+          ["13.0", 50, false, 2.15],
+          ["20.5", 128, true, 2.4],
+          ["25.1", 194, true, 2.4],
         ] as const
       ).map(([cm, g, ok, at], i) => ({
         value: cm,
@@ -235,7 +235,7 @@ export const TASK_PHYSICS: Record<string, TaskPhysicsDef> = {
         train: [11.1, 31.1],
         ood: [8, 10.4],
         labels: { train: "11–31 cm", ood: "8–10.4 cm" },
-        values: [11.1, 14.8, 18.5, 24.6],
+        values: [11.1, 13, 20.5, 25.1],
       },
     ],
     note: "The right hand always closes 13.5 cm above the left, which then lets go. A long object leaves it plenty to hold; a short one does not, so where and how the hands meet has to change with the object.",
