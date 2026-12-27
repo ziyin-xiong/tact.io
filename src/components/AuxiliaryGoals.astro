@@ -99,7 +99,6 @@ const sprite = (src: string) => `background-image: url("${src}")`;
               <li>{goal}</li>
             ))}
             <li class="aux-own">{policy.chip}</li>
-            <li>Object state</li>
           </ul>
 
           <div class="aux-view">
@@ -161,23 +160,34 @@ const sprite = (src: string) => `background-image: url("${src}")`;
         </article>
       ))
     }
+    <article class="research-card aux-card aux-object">
+      <header class="aux-head">
+        <h4>Object state</h4>
+      </header>
+      <ul class="aux-goals" aria-label="Predicted by all three policies">
+        {
+          policies.map((policy) => (
+            <li class="aux-own" style={`--policy: ${policy.color}`}>
+              {policy.letter}
+            </li>
+          ))
+        }
+      </ul>
+      <div class="aux-view">
+        <div class="aux-labels" aria-hidden="true">
+          <span>Target</span>
+        </div>
+        <div class="aux-object-view">
+          <canvas
+            data-aux-object
+            role="img"
+            aria-label="Both Baoding balls over the palm, with arrows for their velocities"
+          ></canvas>
+        </div>
+      </div>
+      <p class="aux-target">Position and velocity</p>
+    </article>
   </div>
-
-  <article class="research-card aux-object">
-    <div class="aux-object-view">
-      <canvas
-        data-aux-object
-        role="img"
-        aria-label="Both Baoding balls over the palm, with arrows for their velocities"
-      ></canvas>
-    </div>
-    <div>
-      <h4>Object state, in all three</h4>
-      <p class="research-muted">
-        The object's position and velocity relative to the palm.
-      </p>
-    </div>
-  </article>
 </section>
 
 <script>
@@ -433,6 +443,7 @@ const sprite = (src: string) => `background-image: url("${src}")`;
 
 <style>
   .aux {
+    container-type: inline-size;
     --aux-p: #9b4f9b;
     --aux-t: #d55e00;
     --aux-idle: #c3cde0;
@@ -472,11 +483,11 @@ const sprite = (src: string) => `background-image: url("${src}")`;
     display: grid;
     gap: 0.9rem;
   }
-  @media (min-width: 900px) {
+  @container (min-width: 560px) {
     .aux-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    /* Line up the goals, pictures and facts of the three policies. */
+    /* Line up the goals, pictures and facts of the cards in a row. */
     .aux-grid .aux-card {
       display: grid;
       grid-row: span 4;
@@ -493,6 +504,7 @@ const sprite = (src: string) => `background-image: url("${src}")`;
     display: flex;
     align-items: center;
     gap: 0.6rem;
+    min-height: 1.7rem;
   }
   .aux-letter {
     display: grid;
@@ -542,12 +554,12 @@ const sprite = (src: string) => `background-image: url("${src}")`;
     font-size: 0.72rem;
     font-weight: 650;
   }
-  .aux-view canvas,
-  .aux-object-view canvas {
+  .aux-view canvas {
     display: block;
     width: 100%;
   }
-  .aux-view > canvas {
+  .aux-view > canvas,
+  .aux-object-view {
     aspect-ratio: 2.06;
   }
   .aux-pair {
@@ -604,20 +616,26 @@ const sprite = (src: string) => `background-image: url("${src}")`;
     border-radius: 50%;
   }
   .aux-object {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.8rem 1.6rem;
-    margin-top: 0.9rem;
+    --policy: var(--research-object);
   }
   .aux-object-view {
-    width: 11rem;
-    padding: 0.4rem;
-    border-radius: 0.65rem;
-    background: var(--research-surface);
+    position: relative;
   }
   .aux-object-view canvas {
-    aspect-ratio: 1;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  /* One row: the object card holds a single picture, so it is narrower. */
+  @container (min-width: 860px) {
+    .aux-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.62fr);
+    }
+    .aux-object .aux-view {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .aux-object-view {
+      aspect-ratio: auto;
+    }
   }
 </style>
