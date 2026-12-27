@@ -162,8 +162,10 @@ const regions = [
   @media (min-width: 760px) {
     .ts {
       grid-template:
+        "hand ." 1fr
         "hand title" auto
-        "hand side" 1fr / minmax(0, 1.55fr) minmax(0, 1fr);
+        "hand side" auto
+        "hand ." 1fr / minmax(0, 1.55fr) minmax(0, 1fr);
     }
     .ts > h3 {
       grid-area: title;
@@ -249,10 +251,10 @@ const regions = [
     height: 1.08rem;
   }
   .ts-side {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: 1.1rem;
   }
   .ts-stats {
     display: grid;
@@ -279,13 +281,16 @@ const regions = [
   }
   .ts-regions {
     display: grid;
-    gap: 0.5rem;
-    font-size: 0.8rem;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 0.55rem 0.4rem;
+    font-size: clamp(0.6rem, 4.2cqi, 0.8rem);
   }
   .ts-region {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.45rem;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.4em;
+    white-space: nowrap;
     align-items: center;
   }
   .ts-region span {
@@ -303,10 +308,6 @@ const regions = [
     .ts-viewer img,
     .ts-viewer canvas {
       height: calc(100% - 3rem);
-    }
-    .ts-regions {
-      grid-template-columns: 1fr 1fr;
-      column-gap: 1.6rem;
     }
   }
 </style>
