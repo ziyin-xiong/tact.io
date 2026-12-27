@@ -1,11 +1,10 @@
 ---
 import { Icon } from "astro-icon/components";
-import rotation from "../assets/tactile-simulation/sharpa-taxel-rotation.webp";
+import handPoster from "../assets/tactile-simulation/hand-poster.webp";
 import "../styles/research.css";
 
 // Counts and colors from the simulated Sharpa wave02 layout used in TouchDexBench.
-// The WebP sheet contains 36 equally spaced frames from sharpa_wave02_layout.gif
-// in tactile/encoder/tactile/docs, with the original simulator geometry and taxels.
+// The 3D view (lib/hand-view.ts) draws the simulator's own geometry and taxels.
 const regions = [
   { name: "Palm", count: 46, color: "#18a4aa" },
   { name: "Thumb", count: 39, color: "#3979d2" },
@@ -30,13 +29,22 @@ const regions = [
         <div><strong>2.6–4.0</strong><span>radius (mm)</span></div>
       </div>
       <div class="ts-hand-row">
-        <div
-          class="ts-spin"
-          data-spin
-          style={`--spin-image: url("${rotation.src}")`}
-          role="img"
-          aria-label="Rotatable simulated Sharpa hand with the actual 206-taxel layout"
-        >
+        <div class="ts-viewer" data-hand-view>
+          <img
+            src={handPoster.src}
+            alt="Simulated Sharpa hand with its 206 taxels"
+          />
+          <canvas
+            data-hand-canvas
+            tabindex="0"
+            role="application"
+            aria-roledescription="3D view"
+            aria-label="Simulated Sharpa hand with its 206 taxels. Drag or use the arrow keys to turn it."
+            data-colors={JSON.stringify(
+              Object.fromEntries(
+                regions.map((r) => [r.name.toLowerCase(), r.color]),
+              ),
+            )}></canvas>
         </div>
         <div class="ts-regions" aria-label="Taxels per hand region">
           {
@@ -55,20 +63,18 @@ const regions = [
         </div>
       </div>
       <div class="ts-rotate">
-        <div class="research-range">
-          <label for="taxel-angle"
-            >Rotate hand <output data-angle for="taxel-angle">0°</output></label
-          >
-          <input
-            type="range"
-            id="taxel-angle"
-            min="0"
-            max="35"
-            step="1"
-            value="0"
-            aria-valuetext="0 degrees"
-          />
-        </div>
+        <span class="ts-hint"
+          ><Icon name="ri:drag-move-2-line" /> Drag to rotate</span
+        >
+        <button
+          type="button"
+          class="research-button ts-spin-button"
+          data-hand-reset
+          aria-label="Reset the view"
+          title="Reset the view"
+        >
+          <Icon name="ri:restart-line" />
+        </button>
         <button
           type="button"
           class="research-button ts-spin-button"
@@ -208,6 +214,7 @@ const regions = [
 </section>
 
 <script>
+  import type { HandView } from "../lib/hand-view";
   import { updateRangeTrack } from "../lib/research-controls";
 
   function setupTactileSimulation() {
@@ -217,51 +224,54 @@ const regions = [
       if (root.dataset.ready) continue;
       root.dataset.ready = "true";
 
-      const spin = root.querySelector<HTMLElement>("[data-spin]")!;
-      const angle = root.querySelector<HTMLInputElement>("#taxel-angle")!;
-      const angleOutput =
-        root.querySelector<HTMLOutputElement>("[data-angle]")!;
+      const viewer = root.querySelector<HTMLElement>("[data-hand-view]")!;
+      const canvas =
+        root.querySelector<HTMLCanvasElement>("[data-hand-canvas]")!;
+      const reset = root.querySelector<HTMLButtonElement>("[data-hand-reset]")!;
       const play = root.querySelector<HTMLButtonElement>("[data-spin-play]")!;
       const playIcon = play.querySelector<HTMLElement>("[data-play-icon]")!;
       const pauseIcon = play.querySelector<HTMLElement>("[data-pause-icon]")!;
-      let timer: number | undefined;
+      let hand: HandView | undefined;
+      let loading = false;
 
-      const rotate = (frame: number) => {
-        angle.value = String(frame);
-        updateRangeTrack(angle);
-        spin.style.backgroundPosition = `${(frame % 6) * 20}% ${Math.floor(frame / 6) * 20}%`;
-        angleOutput.value = `${frame * 10}°`;
-        angle.setAttribute("aria-valuetext", `${frame * 10} degrees`);
-      };
-      const stopRotation = () => {
-        window.clearInterval(timer);
-        timer = undefined;
-        play.setAttribute("aria-pressed", "false");
-        play.setAttribute("aria-label", "Play hand rotation");
-        playIcon.hidden = false;
-        pauseIcon.hidden = true;
-      };
-      angle.addEventListener("input", () => {
-        stopRotation();
-        rotate(Number(angle.value));
-      });
-      play.addEventListener("click", () => {
-        if (timer !== undefined) {
-          stopRotation();
-          return;
-        }
-        play.setAttribute("aria-pressed", "true");
-        play.setAttribute("aria-label", "Pause hand rotation");
-        playIcon.hidden = true;
-        pauseIcon.hidden = false;
-        timer = window.setInterval(
-          () => rotate((Number(angle.value) + 1) % 36),
-          140,
+      const showSpin = (spinning: boolean) => {
+        play.setAttribute("aria-pressed", String(spinning));
+        play.setAttribute(
+          "aria-label",
+          spinning ? "Pause hand rotation" : "Play hand rotation",
         );
-      });
-      new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) stopRotation();
-      }).observe(spin);
+        playIcon.hidden = spinning;
+        pauseIcon.hidden = !spinning;
+      };
+      const load = async () => {
+        loading = true;
+        try {
+          const { createHandView } = await import("../lib/hand-view");
+          hand = await createHandView(
+            canvas,
+            JSON.parse(canvas.dataset.colors!),
+            showSpin,
+          );
+          viewer.dataset.ready = "true";
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+            hand.setSpinning(true);
+        } catch (error) {
+          // The still picture stays.
+          console.warn("3D hand view:", error);
+          root.querySelector<HTMLElement>(".ts-rotate")!.hidden = true;
+          canvas.hidden = true;
+        }
+      };
+      play.addEventListener("click", () => hand?.setSpinning(!hand.spinning));
+      reset.addEventListener("click", () => hand?.reset());
+      // Loads shortly before the panel comes into view and rests when it is out of view.
+      new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting && !loading) void load();
+          hand?.setVisible(entry.isIntersecting);
+        },
+        { rootMargin: "300px" },
+      ).observe(viewer);
 
       const panel = root.querySelector<HTMLElement>(".ts-response")!;
       const diagram = panel.querySelector<HTMLElement>("[data-contact]")!;
@@ -398,18 +408,47 @@ const regions = [
     gap: 0.7rem;
     align-items: center;
   }
-  .ts-spin {
+  .ts-viewer {
+    position: relative;
     width: 100%;
-    max-width: 280px;
-    aspect-ratio: 360 / 410;
+    max-width: 330px;
+    aspect-ratio: 0.88;
     margin-inline: auto;
-    background-color: white;
-    background-image: var(--spin-image);
-    background-repeat: no-repeat;
-    background-size: 600% 600%;
-    background-position: 0 0;
     border: 1px solid var(--research-border);
     border-radius: 0.65rem;
+    background: radial-gradient(
+      circle at 50% 42%,
+      var(--tact-card),
+      var(--research-surface)
+    );
+    overflow: hidden;
+  }
+  .ts-viewer img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: contain;
+  }
+  .ts-viewer[data-ready] img {
+    visibility: hidden;
+  }
+  .ts-viewer canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+    border-radius: inherit;
+  }
+  .ts-viewer canvas:focus-visible {
+    outline: 2px solid var(--tact-link);
+    outline-offset: -3px;
+  }
+  .ts-viewer canvas[data-dragging] {
+    cursor: grabbing;
   }
   .ts-regions {
     display: grid;
@@ -429,10 +468,17 @@ const regions = [
     font-variant-numeric: tabular-nums;
   }
   .ts-rotate {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.7rem;
-    align-items: end;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .ts-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-right: auto;
+    font-weight: 650;
+    font-size: 0.8rem;
   }
   .ts-spin-button {
     padding-inline: 0.55rem;
