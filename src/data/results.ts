@@ -233,7 +233,7 @@ const scratchBlock: BlockDef = {
       kind: "main",
       title: "Touch keeps its lead under distribution shift",
       caption:
-        "Each task draws one factor from outside its training range. Dashed outlines: in-distribution result; percentage: retention (OOD / ID). Mean ± std over two training seeds.",
+        "Each task draws one factor from outside its training range. Mean ± std over two training seeds.",
       tasks: allScratch,
       series: [
         { id: "P", label: "Proprioception (P-RL)", short: "P-RL", group: "Proprio", color: COLORS.proprio },
@@ -431,7 +431,7 @@ const transferBlock: BlockDef = {
       kind: "main",
       title: "Touch-taught students beat direct proprioceptive RL on all eight tasks",
       caption:
-        "Proprioception-only students distilled with DAgger from a tactile or an object-state teacher, then refined with RL, with matched procedures and budgets. Ticks: teachers. Mean ± std over two training seeds.",
+        "Proprioception-only students distilled with DAgger from a tactile or an object-state teacher, then refined with RL, with matched procedures and budgets. Mean ± std over two training seeds.",
       tasks: allTransfer,
       series: [prlSeries, ...teacherStudentSeries("Obj. teacher")],
       overview: ["PRL", "TR", "OR"],
@@ -460,7 +460,7 @@ const transferBlock: BlockDef = {
       kind: "main",
       title: "The transfer advantage persists under distribution shift",
       caption:
-        "The same policies with one factor outside its training range. Dashed outlines: in-distribution result; percentage: retention (OOD / ID). Tick: touch teacher. Mean ± std over two training seeds.",
+        "The same policies with one factor outside its training range. Mean ± std over two training seeds.",
       tasks: allTransfer,
       series: [
         prlSeries,
