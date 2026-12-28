@@ -252,6 +252,11 @@ main :where(figure) {
   margin-bottom: 1.4rem;
 }
 
+/* No paragraph ends on a line with a single word. */
+main :where(p, figcaption) {
+  text-wrap: pretty;
+}
+
 main :where(figcaption) {
   color: var(--muted-foreground);
   font-size: 0.95rem;
