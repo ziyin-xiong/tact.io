@@ -203,7 +203,7 @@ const scratchBlock: BlockDef = {
       id: "id",
       label: "ID",
       kind: "main",
-      title: "Touch helps most where contact is hard to infer from joints",
+      title: "Touch improves learning across diverse interactions",
       caption:
         "Policies trained from scratch with RL, differing only in what the actor observes. Mean ± std over two training seeds (Vision: one seed); 4,096 evaluation episodes each.",
       tasks: allScratch,
@@ -235,7 +235,7 @@ const scratchBlock: BlockDef = {
       id: "ood",
       label: "OOD",
       kind: "main",
-      title: "Touch keeps its lead when one factor leaves the training range",
+      title: "Touch keeps its lead under distribution shift",
       caption:
         "Each task draws one factor from outside its training range. Dashed outlines: in-distribution result; percentage: retention (OOD / ID). Mean ± std over two training seeds.",
       tasks: allScratch,

@@ -118,8 +118,9 @@ const fullLabel: Record<string, string> = { id: "In-distribution (ID)", ood: "Ou
 
   .rx-tabs-label {
     margin-right: 0.15rem;
-    color: var(--rx-muted);
-    font-size: 0.78rem;
+    color: var(--tact-emph);
+    font-size: 0.84rem;
+    font-weight: 650;
   }
 
   .rx-tab-short {
@@ -229,6 +230,16 @@ const fullLabel: Record<string, string> = { id: "In-distribution (ID)", ood: "Ou
 
     .rx-tabs-main .rx-tab {
       flex: 1;
+    }
+
+    .rx-tabs-label {
+      margin-right: 0;
+      font-size: 0.76rem;
+    }
+
+    .rx-tabs-ablation .rx-tab,
+    :root[data-theme="dark"] .rx-tabs-ablation .rx-tab {
+      padding-inline: 0.35rem;
     }
   }
 
