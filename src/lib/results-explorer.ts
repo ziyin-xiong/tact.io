@@ -197,7 +197,7 @@ class Explorer {
     if (!next || next === this.view) return;
     this.interact();
     this.view = next;
-    this.radarView = next.radar ? next : this.block.views[0];
+    this.radarView = next.radar || next.radarBars ? next : this.block.views[0];
     this.viewButtons.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === id)));
     this.drawRadarData();
     this.fitPanelHeight();
@@ -435,11 +435,18 @@ class Explorer {
 
   private drawRadarData() {
     const view = this.radarView;
-    const radar = view.radar!;
     const tasks = this.block.tasks;
     const n = tasks.length;
     const layer = this.dataLayer;
     layer.replaceChildren();
+    this.rimLayer.replaceChildren();
+    this.dimUncovered();
+    this.drawLegend();
+    if (view.radarBars) {
+      this.drawRadarBars();
+      return;
+    }
+    const radar = view.radar!;
 
     const radius = (task: TaskDef, seriesId: string) => {
       const v = mean(view.values[task.id]?.[seriesId]);
@@ -503,9 +510,6 @@ class Explorer {
     });
 
     // The best value of each task at the rim, in the winner's colour.
-    const rimGroup = this.rimLayer;
-    rimGroup.replaceChildren();
-    const covered = new Set(this.view.tasks);
     tasks.forEach((task, i) => {
       let best: { v: number; color: string } | null = null;
       for (const id of radar.rim) {
@@ -514,33 +518,65 @@ class Explorer {
         if (v !== null && s && (!best || v > best.v)) best = { v, color: s.color };
       }
       if (!best) return;
-      const label = format(best.v, task.unit);
-      const a = angle(i, n);
-      const deg = (a * 180) / Math.PI;
-      const flip = deg > 90 && deg < 270;
-      const vr = R100 * Math.sqrt(Math.min(1, best.v / task.max));
-      const [x, y] = at(Math.max(R100, vr + 2.5) + 3.6, a);
-      const t = svg(
-        "text",
-        {
-          x: x.toFixed(2),
-          y: y.toFixed(2),
-          transform: `rotate(${(flip ? deg + 180 : deg).toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})`,
-          fill: best.color,
-          class: covered.has(task.id) ? "rx-rimvalue" : "rx-rimvalue is-off",
-          "text-anchor": "middle",
-          "dominant-baseline": "central",
-        },
-        rimGroup,
-      );
-      t.textContent = label;
+      this.rimValue(task, i, best.v, task.max, best.color);
     });
+  }
 
-    // Dim the tasks this view does not cover (the radar then shows the block's ID view).
-    this.dimLayer.replaceChildren();
-    const step = (2 * Math.PI) / n;
+  private rimValue(task: TaskDef, i: number, value: number, max: number, color: string) {
+    const a = angle(i, this.block.tasks.length);
+    const deg = (a * 180) / Math.PI;
+    const flip = deg > 90 && deg < 270;
+    const vr = R100 * Math.sqrt(Math.min(1, value / max));
+    const [x, y] = at(Math.max(R100, vr + 2.5) + 3.6, a);
+    const t = svg(
+      "text",
+      {
+        x: x.toFixed(2),
+        y: y.toFixed(2),
+        transform: `rotate(${(flip ? deg + 180 : deg).toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})`,
+        fill: color,
+        class: this.view.tasks.includes(task.id) ? "rx-rimvalue" : "rx-rimvalue is-off",
+        "text-anchor": "middle",
+        "dominant-baseline": "central",
+      },
+      this.rimLayer,
+    );
+    t.textContent = format(value, task.unit);
+  }
+
+  // One radial bar per series inside each covered task's slice, in the order and colours of the chart.
+  private drawRadarBars() {
+    const view = this.radarView;
+    const tasks = this.block.tasks;
+    const series = view.overview.map((id) => view.series.find((s) => s.id === id)!);
+    const width = ((2 * Math.PI) / tasks.length) * 0.86;
+    const lane = width / series.length;
     tasks.forEach((task, i) => {
-      const off = !covered.has(task.id);
+      if (!view.tasks.includes(task.id)) return;
+      const { max } = this.scaleFor(task);
+      const g = svg("g", { class: "rx-poly" }, this.dataLayer);
+      let best: { v: number; color: string } | null = null;
+      series.forEach((s, k) => {
+        const v = mean(view.values[task.id]?.[s.id]);
+        if (v === null) return;
+        const a0 = angle(i, tasks.length) - width / 2 + k * lane;
+        const r = R100 * Math.sqrt(Math.min(1, v / max));
+        svg("path", { d: sectorPath(0, r, a0 + lane * 0.06, a0 + lane * 0.94), fill: SOFT[s.color] ?? s.color }, g);
+        if (!best || v > best.v) best = { v, color: s.color };
+      });
+      const top = best as { v: number; color: string } | null;
+      if (top) this.rimValue(task, i, top.v, max, top.color);
+    });
+  }
+
+  // Dim the tasks this view does not cover (without a radar of its own it then shows the block's ID view).
+  private dimUncovered() {
+    const tasks = this.block.tasks;
+    const n = tasks.length;
+    const step = (2 * Math.PI) / n;
+    this.dimLayer.replaceChildren();
+    tasks.forEach((task, i) => {
+      const off = !this.view.tasks.includes(task.id);
       this.bandLabels.get(task.id)?.classList.toggle("is-off", off);
       this.hits.get(task.id)?.classList.toggle("is-off", off);
       if (off) {
@@ -548,13 +584,15 @@ class Explorer {
         svg("path", { d: sectorPath(0, RB0 - 0.5, a - step / 2, a + step / 2), class: "rx-dimsector" }, this.dimLayer);
       }
     });
-
-    this.drawLegend();
   }
 
   private drawLegend() {
-    const radar = this.radarView.radar!;
     this.legend.replaceChildren();
+    if (this.radarView.radarBars) {
+      html("span", "rx-legend-note", this.radarView.radarBars.legend, this.legend);
+      return;
+    }
+    const radar = this.radarView.radar!;
     const order = [...radar.series].sort((a, b) => Number(!!a.dashed) - Number(!!b.dashed));
     for (const s of order) {
       const item = html("span", "rx-legend-item", undefined, this.legend);
@@ -688,8 +726,15 @@ class Explorer {
         bar.style.background = barBackground(s);
         bar.style.border = barBorder(s);
         bar.style.setProperty("--d", `${barIndex++ * 22}ms`);
+        const pct = (x: number) => Math.max(0, Math.min(100, (x / scale.max) * 100));
+        const sd = spread(view.values[task.id]?.[s.id]) ?? 0;
+        if (sd > 0) {
+          const wh = html("span", "rx-hwhisker", undefined, lane);
+          wh.style.left = `${pct(v - sd)}%`;
+          wh.style.width = `${pct(v + sd) - pct(v - sd)}%`;
+        }
         const val = html("span", "rx-hval", format(v, scale.unit, view.digits), lane);
-        val.style.left = `${Math.min(100, (v / scale.max) * 100)}%`;
+        val.style.left = `${pct(v + sd)}%`;
         this.tipOn(lane, () => this.tipText(task, s, view.values[task.id]?.[s.id], scale.unit));
       });
       markers.forEach((s) => {
@@ -703,6 +748,29 @@ class Explorer {
     });
 
     html("p", "rx-caption", view.caption, this.panel);
+    this.renderGuide();
+  }
+
+  private renderGuide() {
+    const guide = this.view.guide;
+    if (!guide) return;
+    const box = html("div", "rx-guide", undefined, this.panel);
+    html("p", "rx-guide-title", guide.title, box);
+    const list = html("ul", "rx-guide-list", undefined, box);
+    for (const item of guide.items) {
+      const card = html("li", "rx-guide-card", undefined, list);
+      const img = html("img", "", undefined, card) as HTMLImageElement;
+      img.src = item.image;
+      img.alt = "";
+      img.width = 480;
+      img.height = 337;
+      const name = html("p", "rx-guide-name", undefined, card);
+      const dot = html("span", "rx-guide-dot", undefined, name);
+      dot.style.background = barBackground(this.view.series.find((s) => s.id === item.series)!);
+      name.append(item.name);
+      html("p", "rx-guide-key", item.key, card);
+      html("p", "rx-guide-text", item.text, card);
+    }
   }
 
   private renderTask(task: TaskDef) {

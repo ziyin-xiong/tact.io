@@ -449,6 +449,102 @@ const ablationLabel = ablationViews.some((v) => v.id === "predict") ? "Ablations
     line-height: 1.5;
   }
 
+  /* ---------- picture cards that explain the compared methods ---------- */
+
+  .rx-guide {
+    container-type: inline-size;
+    margin-top: 1rem;
+    border-top: 1px solid var(--tact-line);
+    padding-top: 0.8rem;
+  }
+
+  .rx-guide p {
+    margin: 0;
+  }
+
+  .rx-guide .rx-guide-title {
+    margin-bottom: 0.5rem;
+    color: var(--rx-ink);
+    font-size: 0.82rem;
+    font-weight: 650;
+  }
+
+  .rx-guide-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rx-guide-card {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
+  .rx-guide-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 0 0.35rem;
+    border-radius: 0.5rem;
+    box-shadow: none;
+  }
+
+  /* The renders' dark blue and purple lines need a light ground. */
+  :root[data-theme="dark"] .rx-guide-card img {
+    background: #e6eaf7;
+    box-shadow: none;
+  }
+
+  .rx-guide-name {
+    color: var(--rx-ink);
+    font-size: 0.8rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .rx-guide-dot {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-right: 0.35rem;
+    border-radius: 2px;
+  }
+
+  .rx-guide-key {
+    color: var(--tact-emph);
+    font-weight: 600;
+  }
+
+  .rx-guide-text {
+    color: var(--rx-muted);
+  }
+
+  @container (max-width: 36rem) {
+    .rx-guide-name {
+      font-size: 0.7rem;
+    }
+
+    .rx-guide-dot {
+      margin-right: 0.25rem;
+    }
+  }
+
+  @container (max-width: 26rem) {
+    .rx-guide-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rx-guide-name {
+      font-size: 0.8rem;
+    }
+  }
+
   /* ---------- all-task bars (horizontal) ---------- */
 
   .rx-ov {
@@ -557,6 +653,20 @@ const ablationLabel = ablationViews.some((v) => v.id === "predict") ? "Ablations
     box-sizing: border-box;
     border-radius: 0 3px 3px 0;
     transform-origin: left center;
+  }
+
+  /* mean ± std over training seeds */
+  .rx-hwhisker {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    height: 5px;
+    box-sizing: border-box;
+    border-inline: 1.2px solid var(--rx-ink);
+    background: linear-gradient(var(--rx-ink), var(--rx-ink)) center / 100% 1.2px no-repeat;
+    opacity: 0.7;
+    transform: translateY(-50%);
+    pointer-events: none;
   }
 
   .rx-hval {
@@ -892,6 +1002,7 @@ const ablationLabel = ablationViews.some((v) => v.id === "predict") ? "Ablations
   .rx[data-intro="pending"] .rx-hval,
   .rx[data-intro="pending"] .rx-mark,
   .rx[data-intro="pending"] .rx-vc-val,
+  .rx[data-intro="pending"] .rx-hwhisker,
   .rx[data-intro="pending"] .rx-whisker {
     opacity: 0;
   }
@@ -906,6 +1017,7 @@ const ablationLabel = ablationViews.some((v) => v.id === "predict") ? "Ablations
   .rx[data-intro="run"] .rx-hval,
   .rx[data-intro="run"] .rx-mark,
   .rx[data-intro="run"] .rx-vc-val,
+  .rx[data-intro="run"] .rx-hwhisker,
   .rx[data-intro="run"] .rx-whisker {
     transition: opacity 0.5s ease 0.75s;
   }

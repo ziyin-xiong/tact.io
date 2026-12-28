@@ -2,6 +2,11 @@
 // (cvpr_overleaf/sec/arxiv/5_exp.tex and suppl.tex); the table each view comes from is named on it.
 // A value is a mean, [mean, std] over training seeds, or null when the paper does not report it.
 
+import flatEncoder from "../assets/encoders/flat.webp";
+import pointLinkEncoder from "../assets/encoders/point-link.webp";
+import setHandEncoder from "../assets/encoders/set-hand.webp";
+import spatioTemporalEncoder from "../assets/encoders/spatio-temporal.webp";
+
 export type Value = number | [number, number] | null;
 
 export type ModeId = "dynamic" | "coordination" | "assembly" | "fragile" | "tools" | "identification";
@@ -100,7 +105,14 @@ export type ViewDef = {
     // Series compared for the value printed at the rim (the best one, in its colour).
     rim: string[];
   };
+  // Radar drawn as one radial bar per overview series inside each covered task's slice, on this view's scale.
+  radarBars?: { legend: string };
   notes?: Record<string, string>;
+  // Picture cards under the bars that explain the compared methods. `series` gives the card its bar colour.
+  guide?: {
+    title: string;
+    items: { series: string; name: string; image: string; key: string; text: string }[];
+  };
   digits?: number;
   // Text for a missing value in the all-task list (default: "not evaluated").
   naLabel?: string;
@@ -230,7 +242,7 @@ const scratchBlock: BlockDef = {
       kind: "main",
       title: "Touch keeps its lead when one factor leaves the training range",
       caption:
-        "Each task draws one factor from outside its training range. Dashed outlines: in-distribution result; percentage: retention (OOD / ID). Mean over two training seeds.",
+        "Each task draws one factor from outside its training range. Dashed outlines: in-distribution result; percentage: retention (OOD / ID). Mean ± std over two training seeds.",
       tasks: allScratch,
       series: [
         { id: "P", label: "Proprioception (P-RL)", short: "P-RL", group: "Proprio", color: COLORS.proprio },
@@ -238,16 +250,16 @@ const scratchBlock: BlockDef = {
       ],
       overview: ["P", "T"],
       values: {
-        baoding: { P: 2.1, T: 126.5 },
-        toss: { P: 93.3, T: 96.4 },
-        slide: { P: 63.8, T: 78.6 },
-        handover: { P: 61.3, T: 60.9 },
-        peg: { P: 46.4, T: 87.2 },
-        gear: { P: 85.8, T: 99.5 },
-        shell: { P: 59.7, T: 84.5 },
-        syringe: { P: 17.9, T: 37.6 },
-        tongs: { P: 28.8, T: 51.8 },
-        texture: { P: 0.4, T: 81.6 },
+        baoding: { P: [2.1, 0.6], T: [126.5, 8.5] },
+        toss: { P: [93.3, 2.6], T: [96.4, 1.8] },
+        slide: { P: [63.8, 5.7], T: [78.6, 6.5] },
+        handover: { P: [61.3, 4.8], T: [60.9, 2.6] },
+        peg: { P: [46.4, 12.2], T: [87.2, 0.4] },
+        gear: { P: [85.8, 1.7], T: [99.5, 0.3] },
+        shell: { P: [59.7, 7.2], T: [84.5, 2.2] },
+        syringe: { P: [17.9, 25.3], T: [37.6, 1.5] },
+        tongs: { P: [28.8, 1.8], T: [51.8, 7.1] },
+        texture: { P: [0.4, 0.5], T: [81.6, 0.4] },
       },
       reference: {
         baoding: { P: 4.3, T: 176.7 },
@@ -293,7 +305,7 @@ const scratchBlock: BlockDef = {
       kind: "ablation",
       title: "Swap in another episode's touch, and every tactile policy drops",
       caption:
-        "At every control step, one input is replaced by the same input from another environment: realistic, but unrelated to the policy's own episode. Mean over two training seeds.",
+        "At every control step, one input is replaced by the same input from another environment: realistic, but unrelated to the policy's own episode. Mean ± std over two training seeds (Vision: one seed).",
       tasks: allScratch,
       series: [
         { id: "P", label: "Proprio, own input", short: "Own", group: "Proprio", color: COLORS.proprio },
@@ -305,16 +317,16 @@ const scratchBlock: BlockDef = {
       ],
       overview: ["T", "Ts"],
       values: {
-        baoding: { P: 4.3, Ps: 1.1, T: 176.7, Ts: 3.0, V: 119.0, Vs: 6.7 },
-        toss: { P: 93.3, Ps: 0.5, T: 98.5, Ts: 49.0, V: 76.0, Vs: null },
-        slide: { P: 70.3, Ps: 0.1, T: 81.4, Ts: 12.4, V: 54.9, Vs: 9.8 },
-        handover: { P: 97.5, Ps: 0.0, T: 94.3, Ts: 61.4, V: 47.5, Vs: 30.7 },
-        peg: { P: 55.3, Ps: 0.3, T: 90.6, Ts: 20.0, V: 88.2, Vs: 17.0 },
-        gear: { P: 90.1, Ps: 0.0, T: 99.7, Ts: 65.4, V: null, Vs: null },
-        shell: { P: 61.8, Ps: 0.0, T: 86.5, Ts: 0.0, V: 21.5, Vs: 0.0 },
-        syringe: { P: 2.1, Ps: 0.0, T: 52.4, Ts: 0.0, V: null, Vs: null },
-        tongs: { P: 9.2, Ps: 0.0, T: 56.2, Ts: 6.0, V: null, Vs: null },
-        texture: { P: 0.4, Ps: 0.7, T: 84.2, Ts: 35.8, V: null, Vs: null },
+        baoding: { P: [4.3, 1.0], Ps: [1.1, 0.6], T: [176.7, 15.7], Ts: [3.0, 0.2], V: 119.0, Vs: 6.7 },
+        toss: { P: [93.3, 1.3], Ps: [0.5, 0.1], T: [98.5, 0.5], Ts: [49.0, 3.4], V: 76.0, Vs: null },
+        slide: { P: [70.3, 4.2], Ps: [0.1, 0.2], T: [81.4, 6.3], Ts: [12.4, 8.3], V: 54.9, Vs: 9.8 },
+        handover: { P: [97.5, 1.0], Ps: [0.0, 0.0], T: [94.3, 4.5], Ts: [61.4, 3.7], V: 47.5, Vs: 30.7 },
+        peg: { P: [55.3, 8.7], Ps: [0.3, 0.1], T: [90.6, 0.3], Ts: [20.0, 1.6], V: 88.2, Vs: 17.0 },
+        gear: { P: [90.1, 0.3], Ps: [0.0, 0.0], T: [99.7, 0.1], Ts: [65.4, 1.4], V: null, Vs: null },
+        shell: { P: [61.8, 7.8], Ps: [0.0, 0.0], T: [86.5, 2.8], Ts: [0.0, 0.1], V: 21.5, Vs: 0.0 },
+        syringe: { P: [2.1, 3.0], Ps: [0.0, 0.0], T: [52.4, 2.0], Ts: [0.0, 0.0], V: null, Vs: null },
+        tongs: { P: [9.2, 12.6], Ps: [0.0, 0.0], T: [56.2, 9.5], Ts: [6.0, 0.3], V: null, Vs: null },
+        texture: { P: [0.4, 0.5], Ps: [0.7, 1.1], T: [84.2, 0.6], Ts: [35.8, 1.5], V: null, Vs: null },
       },
       radar: {
         series: [
@@ -334,15 +346,15 @@ const scratchBlock: BlockDef = {
       kind: "ablation",
       title: "A flat MLP over ordered taxels, with a 4-frame history, works best",
       caption:
-        "Tactile encoders and history lengths. Settings differ from the ID table: Baoding uses a 0.5 s goal hold, Stick Slide uses 7-channel force–torque. One training seed.",
+        "Tactile encoders and history lengths. Settings differ from the ID table: Baoding uses a 0.5 s goal hold, Stick Slide uses 7-channel force–torque.",
       tasks: ["baoding", "slide"],
       series: [
         { id: "f1", label: "Flat MLP, 1-frame history", short: "1 frame", group: "Flat MLP", color: "#eeb27f" },
         { id: "f4", label: "Flat MLP, 4-frame history", short: "4 frames", group: "Flat MLP", color: COLORS.touch },
         { id: "f8", label: "Flat MLP, 8-frame history", short: "8 frames", group: "Flat MLP", color: "#97420b" },
-        { id: "pl", label: "Point-link encoder", short: "Point-link", group: "Geometric encoders", color: "#8a96a3" },
-        { id: "sh", label: "Set-hand encoder", short: "Set-hand", group: "Geometric encoders", color: "#66727f" },
-        { id: "st", label: "Spatio-temporal encoder", short: "ST", group: "Geometric encoders", color: "#46515d" },
+        { id: "pl", label: "Point-link encoder", short: "Point-link", group: "Other encoders", color: "#8a96a3" },
+        { id: "sh", label: "Set-hand encoder", short: "Set-hand", group: "Other encoders", color: "#66727f" },
+        { id: "st", label: "Spatio-temporal encoder", short: "ST", group: "Other encoders", color: "#46515d" },
       ],
       overview: ["f1", "f4", "f8", "pl", "sh", "st"],
       values: {
@@ -353,6 +365,17 @@ const scratchBlock: BlockDef = {
       notes: {
         baoding: "Depth touch (D) with a 0.5 s goal hold, hence lower goals/min than in the ID table.",
         slide: "Seven-channel force–torque touch (F₇).",
+      },
+      radarBars: { legend: "One radial bar per encoder, colored as in the chart" },
+      // Structures: suppl. Sec. C and its encoder schematic; the renders are that figure's.
+      guide: {
+        title: "What each encoder knows about touch location",
+        items: [
+          { series: "f4", name: "Flat MLP", image: flatEncoder.src, key: "Taxel index", text: "Reads all taxels in a fixed order" },
+          { series: "pl", name: "Point-link", image: pointLinkEncoder.src, key: "Link + position", text: "Adds taxel positions and normals, pools per link" },
+          { series: "sh", name: "Set-hand", image: setHandEncoder.src, key: "No location", text: "Pools all taxels together" },
+          { series: "st", name: "Spatio-temporal", image: spatioTemporalEncoder.src, key: "3D taxel pose", text: "Attends across links and time" },
+        ],
       },
     },
   ],
@@ -446,7 +469,7 @@ const transferBlock: BlockDef = {
       kind: "main",
       title: "The transfer advantage persists under distribution shift",
       caption:
-        "The same policies with one factor outside its training range. Dashed outlines: in-distribution result; percentage: retention (OOD / ID). Tick: touch teacher. Mean over two training seeds.",
+        "The same policies with one factor outside its training range. Dashed outlines: in-distribution result; percentage: retention (OOD / ID). Tick: touch teacher. Mean ± std over two training seeds.",
       tasks: allTransfer,
       series: [
         prlSeries,
@@ -457,14 +480,14 @@ const transferBlock: BlockDef = {
       overview: ["PRL", "TR", "OR"],
       markers: ["TT"],
       values: {
-        baoding: { PRL: 2.1, TT: 126.5, TR: 107.4, OR: 106.7 },
-        slide: { PRL: 63.8, TT: 78.6, TR: 66.2, OR: 73.1 },
-        peg: { PRL: 46.4, TT: 87.2, TR: 82.6, OR: 67.2 },
-        gear: { PRL: 85.8, TT: 99.5, TR: 99.5, OR: 95.9 },
-        shell: { PRL: 59.7, TT: 84.5, TR: 69.1, OR: 61.7 },
-        syringe: { PRL: 17.9, TT: 37.6, TR: 50.3, OR: 13.8 },
-        tongs: { PRL: 28.8, TT: 51.8, TR: 53.5, OR: 5.1 },
-        texture: { PRL: 0.4, TT: 81.6, TR: 55.6, OR: 49.4 },
+        baoding: { PRL: [2.1, 0.6], TT: [126.5, 8.5], TR: [107.4, 4.7], OR: [106.7, 19.4] },
+        slide: { PRL: [63.8, 5.7], TT: [78.6, 6.5], TR: [66.2, 8.4], OR: [73.1, 3.6] },
+        peg: { PRL: [46.4, 12.2], TT: [87.2, 0.4], TR: [82.6, 5.3], OR: [67.2, 0.7] },
+        gear: { PRL: [85.8, 1.7], TT: [99.5, 0.3], TR: [99.5, 0.2], OR: [95.9, 3.1] },
+        shell: { PRL: [59.7, 7.2], TT: [84.5, 2.2], TR: [69.1, 1.3], OR: [61.7, 0.5] },
+        syringe: { PRL: [17.9, 25.3], TT: [37.6, 1.5], TR: [50.3, 3.1], OR: [13.8, 5.3] },
+        tongs: { PRL: [28.8, 1.8], TT: [51.8, 7.1], TR: [53.5, 2.9], OR: [5.1, 0.8] },
+        texture: { PRL: [0.4, 0.5], TT: [81.6, 0.4], TR: [55.6, 0.2], OR: [49.4, 18.8] },
       },
       reference: {
         baoding: { PRL: 4.3, TT: 176.7, TR: 173.9, OR: 178.6 },
