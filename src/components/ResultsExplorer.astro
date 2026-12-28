@@ -13,12 +13,11 @@ const { block } = Astro.props;
 const def = RESULT_BLOCKS[block];
 const mainViews = def.views.filter((v) => v.kind === "main");
 const ablationViews = def.views.filter((v) => v.kind === "ablation");
-const ablationLabel = ablationViews.some((v) => v.id === "predict") ? "Ablations & analysis" : "Ablations";
 const fullLabel: Record<string, string> = { id: "In-distribution (ID)", ood: "Out-of-distribution (OOD)" };
 ---
 
 <section class="rx not-prose" data-results-explorer data-intro="pending" aria-label={`${def.label}: interactive results`}>
-  <div class:list={["rx-views", ablationViews.length > 2 && "rx-views-long"]}>
+  <div class="rx-views">
     <div class="rx-tabs rx-tabs-main" role="tablist" aria-label="Result set">
       {
         mainViews.map((view, i) => (
@@ -29,16 +28,20 @@ const fullLabel: Record<string, string> = { id: "In-distribution (ID)", ood: "Ou
         ))
       }
     </div>
-    <div class="rx-tabs rx-tabs-ablation" role="tablist" aria-label={ablationLabel}>
-      <span class="rx-tabs-label" aria-hidden="true">{ablationLabel}</span>
-      {
-        ablationViews.map((view) => (
-          <button class="rx-tab" type="button" role="tab" data-view={view.id} aria-selected="false">
-            {view.label}
-          </button>
-        ))
-      }
-    </div>
+    {
+      ablationViews.length > 0 && (
+        <div class="rx-tabs rx-tabs-ablation" role="tablist" aria-label="Ablations">
+          <span class="rx-tabs-label" aria-hidden="true">Ablations</span>
+          {
+            ablationViews.map((view) => (
+              <button class="rx-tab" type="button" role="tab" data-view={view.id} aria-selected="false">
+                {view.label}
+              </button>
+            ))
+          }
+        </div>
+      )
+    }
   </div>
 
   <div class="rx-grid">
@@ -207,17 +210,6 @@ const fullLabel: Record<string, string> = { id: "In-distribution (ID)", ood: "Ou
     }
 
     .rx-tab-short {
-      display: inline;
-      padding-inline: 0.6rem;
-    }
-  }
-
-  @container (max-width: 64rem) {
-    .rx-views-long .rx-tab-full {
-      display: none;
-    }
-
-    .rx-views-long .rx-tab-short {
       display: inline;
       padding-inline: 0.6rem;
     }
@@ -442,6 +434,7 @@ const fullLabel: Record<string, string> = { id: "In-distribution (ID)", ood: "Ou
 
   .rx-head-title {
     font-size: 1.18rem;
+    text-wrap: balance;
   }
 
   .rx-head-task {

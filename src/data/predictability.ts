@@ -1,10 +1,9 @@
 // Action-prediction metrics (Table "Predictability of teacher actions from
 // proprioception", arXiv 5_exp.tex) and the existing teacher/student results.
-import { RESULT_BLOCKS, type Value } from "./results";
+import { MODES, PREDICTABILITY, RESULT_BLOCKS, type Value } from "./results";
 
 const transfer = RESULT_BLOCKS.transfer;
 const inDistribution = transfer.views.find((view) => view.id === "id")!;
-const predict = transfer.views.find((view) => view.id === "predict")!;
 
 type Pair = [number | null, number | null];
 export type LimbMetrics = { arm: Pair; hand: Pair };
@@ -87,9 +86,17 @@ const examples: Record<
   },
 };
 
+// Rows of the all-task overview, in the order of the other result panels.
+export const PREDICTABILITY_ROWS = transfer.tasks.map((task) => ({
+  id: task.id,
+  name: task.name,
+  dot: MODES[task.mode].band,
+  max: 1,
+}));
+
 export const PREDICTABILITY_TASKS = Object.keys(examples).map((id) => {
   const task = transfer.tasks.find((item) => item.id === id)!;
-  const values = predict.values[id];
+  const values = PREDICTABILITY[id];
   const result = inDistribution.values[id];
 
   const metrics: Record<PredictabilityMetric, LimbMetrics> = {

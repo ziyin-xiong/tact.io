@@ -1,0 +1,211 @@
+---
+import {
+  MATCHED_TEACHERS,
+  MODES,
+  RESULT_BLOCKS,
+  TEACHER_INPUTS,
+  type Value,
+} from "../data/results";
+import PairedBars from "./PairedBars.astro";
+import "../styles/research.css";
+
+const { tasks } = RESULT_BLOCKS.transfer;
+
+const touch = { name: "Touch", fill: "var(--research-touch)" };
+const object = { name: "Obj.", fill: "var(--research-object)" };
+const both = {
+  name: "Touch + Obj.",
+  fill: "repeating-linear-gradient(135deg, var(--research-touch) 0 5px, var(--research-object) 5px 10px)",
+};
+
+const ablations = [
+  {
+    id: "matched",
+    label: "Matched teachers",
+    caption:
+      "Object-state teachers retrained to match the tactile teachers' success, so only what the teacher observes differs. The Gear teachers already match. Mean ± std over two training seeds.",
+    values: MATCHED_TEACHERS,
+    bars: [touch, object],
+    // Teacher, student after RL, student after DAgger.
+    keys: [
+      ["TT", "OT"],
+      ["TR", "OR"],
+      ["TD", "OD"],
+    ],
+  },
+  {
+    id: "inputs",
+    label: "Teacher inputs",
+    caption:
+      "Adding object state to a tactile teacher raises its success but lowers its students'. Mean ± std over two training seeds.",
+    values: TEACHER_INPUTS,
+    bars: [touch, both, object],
+    keys: [
+      ["tT", "tB", "tO"],
+      ["rT", "rB", "rO"],
+      ["dT", "dB", "dO"],
+    ],
+  },
+].map((ablation) => {
+  const rows = tasks
+    .filter((task) => ablation.values[task.id])
+    .map((task) => ({
+      id: task.id,
+      name: task.name,
+      dot: MODES[task.mode].band,
+      unit: task.unit === "%" ? undefined : `${task.unit} · 0–${task.max}`,
+      max: task.max,
+      values: ablation.keys.map((keys) =>
+        keys.map((key): Value => ablation.values[task.id][key]),
+      ),
+    }));
+  // Tasks where the student of the touch-only teacher has the highest mean.
+  const wins = (column: number) =>
+    rows.filter((row) => {
+      const [first, ...rest] = row.values[column].map(
+        (v) => (v as number[])[0],
+      );
+      return rest.every((other) => first > other);
+    }).length;
+  return { ...ablation, rows, wins: { rl: wins(1), dagger: wins(2) } };
+});
+
+const columns = [
+  { title: "Teacher" },
+  { title: "Its student", stage: "rl" },
+  { title: "Its student", stage: "dagger", hidden: true },
+];
+---
+
+{
+  ablations.map((ablation) => (
+    <section
+      class="research-panel not-prose ta"
+      data-teacher-ablation={ablation.id}
+      aria-label={ablation.label}
+    >
+      <p class="ta-label">{ablation.label}</p>
+      <h3>
+        {ablation.id === "matched" ? (
+          <Fragment>
+            With success-matched teachers, touch still transfers better on{" "}
+            <span data-stage="rl">{ablation.wins.rl}</span>
+            <span data-stage="dagger" hidden>
+              {ablation.wins.dagger}
+            </span>{" "}
+            of {ablation.rows.length} tasks
+          </Fragment>
+        ) : (
+          "More privilege, worse students"
+        )}
+      </h3>
+
+      <div class="ta-toolbar">
+        <div class="ta-legend">
+          <span>Teacher observes</span>
+          {ablation.bars.map((bar) => (
+            <span class="ta-key">
+              <i style={`background:${bar.fill}`} aria-hidden="true" />
+              {bar.name}
+            </span>
+          ))}
+        </div>
+        <div class="ta-stage">
+          <span>Student</span>
+          <div class="research-switch" role="group" aria-label="Student stage">
+            <button type="button" data-ta-stage="dagger" aria-pressed="false">
+              After DAgger
+            </button>
+            <button type="button" data-ta-stage="rl" aria-pressed="true">
+              After RL
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <PairedBars
+        label={ablation.label}
+        columns={columns}
+        bars={ablation.bars}
+        rows={ablation.rows}
+        ticks={["0", "50", "100%"]}
+      />
+      <p class="research-muted ta-caption">{ablation.caption}</p>
+    </section>
+  ))
+}
+
+<script>
+  function setupTeacherAblations() {
+    for (const root of document.querySelectorAll<HTMLElement>(
+      "[data-teacher-ablation]",
+    )) {
+      if (root.dataset.ready) continue;
+      root.dataset.ready = "true";
+
+      const stages = Array.from(
+        root.querySelectorAll<HTMLButtonElement>("[data-ta-stage]"),
+      );
+      for (const button of stages) {
+        button.addEventListener("click", () => {
+          for (const option of stages)
+            option.setAttribute("aria-pressed", String(option === button));
+          for (const part of root.querySelectorAll<HTMLElement>("[data-stage]"))
+            part.hidden = part.dataset.stage !== button.dataset.taStage;
+        });
+      }
+    }
+  }
+
+  setupTeacherAblations();
+  document.addEventListener("astro:after-swap", setupTeacherAblations);
+</script>
+
+<style>
+  .ta-label {
+    margin-bottom: 0.2rem;
+    color: var(--tact-emph);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .ta h3 {
+    text-wrap: balance;
+  }
+  .ta-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.2rem;
+    margin-block: 0.7rem 0.9rem;
+  }
+  .ta-legend,
+  .ta-stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.9rem;
+    font-size: 0.78rem;
+  }
+  .ta-stage {
+    gap: 0.6rem;
+  }
+  .ta-legend > span:first-child,
+  .ta-stage > span {
+    color: var(--research-muted);
+  }
+  .ta-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+  }
+  .ta-key i {
+    width: 1rem;
+    height: 0.62rem;
+    border-radius: 0.16rem;
+  }
+  .ta-caption {
+    margin-top: 0.75rem;
+  }
+</style>

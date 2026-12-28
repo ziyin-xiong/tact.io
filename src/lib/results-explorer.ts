@@ -57,28 +57,17 @@ const sectorPath = (r0: number, r1: number, a0: number, a1: number) => {
   return `M${fmtPt(p0)} A${r1} ${r1} 0 ${large} 1 ${fmtPt(p1)} L${fmtPt(q1)} A${r0} ${r0} 0 ${large} 0 ${fmtPt(q0)} Z`;
 };
 
-const unitLabel = (unit: Unit) => (unit === "%" ? "Success (%)" : unit === "R²" ? "R²" : "Rotation goals / min");
+const unitLabel = (unit: Unit) => (unit === "%" ? "Success (%)" : "Rotation goals / min");
 
-const format = (value: number, unit: Unit, digits?: number) => {
-  if (unit === "R²") return value.toFixed(digits ?? 2).replace(/^0\./, ".");
-  return value.toFixed(digits ?? 1);
-};
+const format = (value: number) => value.toFixed(1);
 
-const withUnit = (value: number, unit: Unit, digits?: number) =>
-  unit === "%" ? `${format(value, unit, digits)}%` : unit === "R²" ? format(value, unit, digits) : `${format(value, unit, digits)} goals/min`;
+const withUnit = (value: number, unit: Unit) => (unit === "%" ? `${format(value)}%` : `${format(value)} goals/min`);
 
 const soft = (color: string) => SOFT[color] ?? color;
 
 // Bar fills use the soft palette; the dashed outlines and hatch edges keep a deeper tone so they read.
 const barBackground = (s: SeriesDef) => {
   const c = soft(s.color);
-  if (s.color2) {
-    const a = s.style === "outline" ? 28 : s.style === "light" ? 55 : 100;
-    const c2 = soft(s.color2);
-    const m1 = a === 100 ? c : `color-mix(in srgb, ${c} ${a}%, transparent)`;
-    const m2 = a === 100 ? c2 : `color-mix(in srgb, ${c2} ${a}%, transparent)`;
-    return `repeating-linear-gradient(135deg, ${m1} 0 5px, ${m2} 5px 10px)`;
-  }
   if (s.style === "outline") return `color-mix(in srgb, ${c} 24%, transparent)`;
   if (s.style === "light") return `color-mix(in srgb, ${c} 55%, transparent)`;
   if (s.style === "hatch")
@@ -90,7 +79,7 @@ const edge = (color: string) => `color-mix(in srgb, ${color} 70%, ${soft(color)}
 
 const barBorder = (s: SeriesDef) =>
   s.style === "outline"
-    ? `1.5px dashed ${s.color2 ? "#7c78b8" : edge(s.color)}`
+    ? `1.5px dashed ${edge(s.color)}`
     : s.style === "hatch"
       ? `1px solid ${soft(s.color)}`
       : "0";
@@ -541,7 +530,7 @@ class Explorer {
       },
       this.rimLayer,
     );
-    t.textContent = format(value, task.unit);
+    t.textContent = format(value);
   }
 
   // One radial bar per series inside each covered task's slice, in the order and colours of the chart.
@@ -622,10 +611,7 @@ class Explorer {
 
   private scaleFor(task: TaskDef): { unit: Unit; max: number } {
     const s = this.view.scale;
-    const per = s?.perTask?.[task.id];
-    if (per) return per;
-    if (s?.unit) return { unit: s.unit, max: s.max ?? 1 };
-    return { unit: task.unit, max: task.max };
+    return s?.perTask?.[task.id] ?? { unit: task.unit, max: task.max };
   }
 
   private renderPanel() {
@@ -683,16 +669,15 @@ class Explorer {
 
     const tasks = this.block.tasks.filter((t) => view.tasks.includes(t.id));
     const units = new Set(tasks.map((t) => this.scaleFor(t).unit));
-    const mainUnit: Unit = units.has("%") ? "%" : units.has("R²") ? "R²" : "goals/min";
+    const mainUnit: Unit = units.has("%") ? "%" : "goals/min";
 
     const chart = html("div", "rx-ov", undefined, this.panel);
     chart.style.setProperty("--lane", `${series.length <= 2 ? 13 : series.length <= 3 ? 11 : 9}px`);
     const axis = html("div", "rx-ov-axis", undefined, chart);
     html("span", "rx-ov-unit", unitLabel(mainUnit), axis);
     const ticks = html("div", "rx-ov-ticks", undefined, axis);
-    const scaleMain = mainUnit === "R²" ? 1 : 100;
     for (const f of [0, 0.25, 0.5, 0.75, 1]) {
-      const t = html("span", "", mainUnit === "R²" ? format(f * scaleMain, "R²", 2) : String(f * scaleMain), ticks);
+      const t = html("span", "", String(f * 100), ticks);
       t.style.left = `${f * 100}%`;
     }
 
@@ -718,7 +703,7 @@ class Explorer {
         const v = mean(view.values[task.id]?.[s.id]);
         const lane = html("div", "rx-lane", undefined, track);
         if (v === null) {
-          html("span", "rx-na", view.naLabel ?? "not evaluated", lane);
+          html("span", "rx-na", "not evaluated", lane);
           return;
         }
         const bar = html("div", "rx-hbar", undefined, lane);
@@ -733,7 +718,7 @@ class Explorer {
           wh.style.left = `${pct(v - sd)}%`;
           wh.style.width = `${pct(v + sd) - pct(v - sd)}%`;
         }
-        const val = html("span", "rx-hval", format(v, scale.unit, view.digits), lane);
+        const val = html("span", "rx-hval", format(v), lane);
         val.style.left = `${pct(v + sd)}%`;
         this.tipOn(lane, () => this.tipText(task, s, view.values[task.id]?.[s.id], scale.unit));
       });
@@ -797,7 +782,7 @@ class Explorer {
     const gridLayer = html("div", "rx-vc-gridlayer", undefined, plot);
     for (const f of [0, 0.25, 0.5, 0.75, 1]) {
       const v = f * scale.max;
-      const t = html("span", "", scale.unit === "R²" ? format(v, "R²", 2) : String(Math.round(v)), yaxis);
+      const t = html("span", "", String(Math.round(v)), yaxis);
       t.style.bottom = `${f * 100}%`;
       const line = html("span", "rx-vc-grid", undefined, gridLayer);
       line.style.bottom = `${f * 100}%`;
@@ -846,14 +831,14 @@ class Explorer {
           const top = Math.max(v + (sd ?? 0), r ?? 0);
           const label = html("span", "rx-vc-val", undefined, area);
           label.style.bottom = `calc(${pct(top)} + 4px)`;
-          html("span", "rx-vc-num", format(v, scale.unit, view.digits), label);
+          html("span", "rx-vc-num", format(v), label);
           if (ret?.[s.id] !== undefined) html("span", "rx-vc-ret", `${ret[s.id]}%`, label);
           this.tipOn(area, () => this.tipText(task, s, values?.[s.id], scale.unit, r, ret?.[s.id]));
         }
         html("span", "rx-vc-short", s.short ?? s.label, col);
       }
       const name = html("div", "rx-vc-gname", group.name, gEl);
-      const shared = group.series.every((s) => s.color === group.series[0].color && !s.color2);
+      const shared = group.series.every((s) => s.color === group.series[0].color);
       name.style.setProperty("--c", shared ? group.series[0].color : "var(--tact-heading)");
     }
 
@@ -882,7 +867,7 @@ class Explorer {
     const v = mean(value);
     if (v === null) return `${s.label}: not evaluated`;
     const sd = spread(value);
-    let text = `${task.name} · ${s.label}\n${withUnit(v, unit, this.view.digits)}${sd !== null ? ` ± ${format(sd, unit, this.view.digits)}` : ""}`;
+    let text = `${task.name} · ${s.label}\n${withUnit(v, unit)}${sd !== null ? ` ± ${format(sd)}` : ""}`;
     if (ref !== undefined) text += `\nIn-distribution: ${withUnit(ref, unit)}${ret !== undefined ? ` (retention ${ret}%)` : ""}`;
     return text;
   }

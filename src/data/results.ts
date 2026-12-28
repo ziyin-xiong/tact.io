@@ -41,7 +41,7 @@ export const SOFT: Record<string, string> = {
   "#46515d": "#7d8898",
 };
 
-export type Unit = "%" | "goals/min" | "R²";
+export type Unit = "%" | "goals/min";
 
 export type TaskDef = {
   id: string;
@@ -54,7 +54,7 @@ export type TaskDef = {
 };
 
 // solid: final policy. light: an intermediate stage (DAgger). outline: a teacher (dashed, like the radar).
-// hatch: the same policy with a corrupted input. color2 makes a two-colour striped bar (Touch + Obj. teacher).
+// hatch: the same policy with a corrupted input.
 export type BarStyle = "solid" | "light" | "outline" | "hatch";
 
 export type SeriesDef = {
@@ -63,7 +63,6 @@ export type SeriesDef = {
   short?: string;
   group?: string;
   color: string;
-  color2?: string;
   style?: BarStyle;
 };
 
@@ -90,8 +89,8 @@ export type ViewDef = {
   // In-distribution values drawn as dashed outlines behind out-of-distribution bars, with paper-reported retention.
   reference?: Record<string, Record<string, number>>;
   retention?: Record<string, Record<string, number>>;
-  // Axis overrides for this view (e.g. R² from 0 to 1, or Baoding's shorter-hold setting).
-  scale?: { unit?: Unit; max?: number; perTask?: Record<string, { unit: Unit; max: number }> };
+  // Axis overrides for this view (e.g. Baoding's shorter-hold setting).
+  scale?: { perTask?: Record<string, { unit: Unit; max: number }> };
   // Radar of this view; without one the radar keeps the block's first view and dims the tasks this view lacks.
   radar?: {
     series: RadarSeriesDef[];
@@ -108,9 +107,6 @@ export type ViewDef = {
     title: string;
     items: { series: string; name: string; key: string; text: string }[];
   };
-  digits?: number;
-  // Text for a missing value in the all-task list (default: "not evaluated").
-  naLabel?: string;
 };
 
 export type BlockDef = {
@@ -521,120 +517,44 @@ const transferBlock: BlockDef = {
         ]),
       ),
     },
-    {
-      id: "matched",
-      label: "Matched teachers",
-      kind: "ablation",
-      title: "With success-matched teachers, touch still transfers better on 7 of 8 tasks",
-      caption:
-        "Object-state teachers retrained to match the tactile teachers' success, so only what the teacher observes differs. Same student protocol. Ticks: teachers. Mean ± std over two training seeds.",
-      tasks: allTransfer,
-      series: teacherStudentSeries("Obj. teacher (success-matched)"),
-      overview: ["TR", "OR"],
-      markers: ["TT", "OT"],
-      values: {
-        baoding: { TT: [176.7, 15.7], OT: [181.6, 3.6], TD: [101.7, 29.3], TR: [173.9, 8.0], OD: [98.8, 20.9], OR: [162.9, 7.3] },
-        slide: { TT: [81.4, 6.3], OT: [82.7, 6.3], TD: [64.3, 17.8], TR: [76.7, 14.3], OD: [57.2, 5.2], OR: [83.5, 6.2] },
-        peg: { TT: [90.6, 0.3], OT: [91.5, 1.9], TD: [71.7, 6.5], TR: [86.9, 3.2], OD: [28.1, 7.3], OR: [62.3, 7.1] },
-        gear: { TT: [99.7, 0.1], OT: [99.8, 0.1], TD: [98.7, 0.9], TR: [99.5, 0.1], OD: [94.0, 2.1], OR: [96.1, 1.4] },
-        shell: { TT: [86.5, 2.8], OT: [87.2, 7.0], TD: [33.4, 1.6], TR: [71.0, 0.1], OD: [6.2, 3.7], OR: [64.4, 0.8] },
-        syringe: { TT: [52.4, 2.0], OT: [56.0, 3.3], TD: [42.9, 1.6], TR: [70.3, 1.2], OD: [5.6, 2.7], OR: [26.1, 2.7] },
-        tongs: { TT: [56.2, 9.5], OT: [60.6, 2.1], TD: [54.6, 2.4], TR: [65.0, 2.1], OD: [3.9, 2.5], OR: [14.0, 1.8] },
-        texture: { TT: [84.2, 0.6], OT: [86.4, 7.5], TD: [55.1, 4.4], TR: [57.5, 0.1], OD: [48.3, 1.2], OR: [51.8, 27.8] },
-      },
-      radar: {
-        series: [
-          { id: "OT", label: "Obj. teacher (matched)", color: COLORS.obj, dashed: true },
-          { id: "TT", label: "Touch teacher", color: COLORS.touch, dashed: true },
-          { id: "OR", label: "Obj. → P student", color: COLORS.obj },
-          { id: "TR", label: "Touch → P student (TACT)", color: COLORS.touch },
-        ],
-        gaps: [
-          ["OT", "OR", COLORS.obj],
-          ["TT", "TR", COLORS.touch],
-        ],
-        rim: ["TR", "OR"],
-      },
-      notes: {
-        gear: "The Gear teachers already match, so this row repeats the ID result.",
-        slide: "Stick Slide is the one task where the object-state student ends ahead (83.5% vs. 76.7%).",
-      },
-    },
-    {
-      id: "inputs",
-      label: "Teacher inputs",
-      kind: "ablation",
-      title: "More privilege, worse students",
-      caption:
-        "Adding object state to a tactile teacher raises its success but lowers its students'. Refined students follow Touch > Touch + Obj. > Obj. on all three tasks. Mean ± std over two training seeds.",
-      tasks: ["peg", "syringe", "tongs"],
-      series: [
-        { id: "tT", label: "Touch teacher", short: "Touch", group: "Teacher", color: COLORS.touch, style: "outline" },
-        { id: "tB", label: "Touch + Obj. teacher", short: "T + O", group: "Teacher", color: COLORS.touch, color2: COLORS.obj, style: "outline" },
-        { id: "tO", label: "Obj. teacher", short: "Obj.", group: "Teacher", color: COLORS.obj, style: "outline" },
-        { id: "dT", label: "Student of Touch, after DAgger", short: "Touch", group: "DAgger student", color: COLORS.touch, style: "light" },
-        { id: "dB", label: "Student of Touch + Obj., after DAgger", short: "T + O", group: "DAgger student", color: COLORS.touch, color2: COLORS.obj, style: "light" },
-        { id: "dO", label: "Student of Obj., after DAgger", short: "Obj.", group: "DAgger student", color: COLORS.obj, style: "light" },
-        { id: "rT", label: "Student of Touch, after RL refinement", short: "Touch", group: "+RL student", color: COLORS.touch },
-        { id: "rB", label: "Student of Touch + Obj., after RL refinement", short: "T + O", group: "+RL student", color: COLORS.touch, color2: COLORS.obj },
-        { id: "rO", label: "Student of Obj., after RL refinement", short: "Obj.", group: "+RL student", color: COLORS.obj },
-      ],
-      overview: ["tT", "tB", "tO", "rT", "rB", "rO"],
-      values: {
-        peg: { tT: [90.6, 0.3], tB: [96.7, 0.3], tO: [97.5, 1.0], dT: [71.7, 6.5], dB: [42.0, 4.8], dO: [21.5, 5.0], rT: [86.9, 3.2], rB: [79.1, 3.0], rO: [72.3, 3.7] },
-        syringe: { tT: [52.4, 2.0], tB: [97.5, 0.6], tO: [97.4, 0.6], dT: [42.9, 1.6], dB: [4.1, 1.3], dO: [4.6, 0.9], rT: [70.3, 1.2], rB: [33.6, 13.1], rO: [21.4, 4.2] },
-        tongs: { tT: [56.2, 9.5], tB: [87.8, 2.7], tO: [86.3, 1.0], dT: [54.6, 2.4], dB: [17.0, 4.5], dO: [16.0, 0.3], rT: [65.0, 2.1], rB: [20.0, 0.4], rO: [9.8, 0.1] },
-      },
-      notes: {
-        peg: "Peg Insertion with force touch (F).",
-        tongs: "Tongs with depth touch (D).",
-        syringe: "Syringe with depth touch (D).",
-      },
-    },
-    {
-      id: "predict",
-      label: "Predictability",
-      kind: "ablation",
-      title: "Tactile teachers' actions are easier to predict from proprioception",
-      caption:
-        "Held-out R² of recurrent predictors that estimate each teacher's actions from the student's proprioceptive history: how much of the teacher a student can imitate. Mean of two predictor seeds.",
-      tasks: allTransfer,
-      series: [
-        { id: "aT", label: "Touch teacher, arm actions", short: "Touch", group: "Arm", color: COLORS.touch },
-        { id: "aO", label: "Obj. teacher, arm actions", short: "Obj.", group: "Arm", color: COLORS.obj },
-        { id: "hT", label: "Touch teacher, hand actions", short: "Touch", group: "Hand", color: COLORS.touch, style: "light" },
-        { id: "hO", label: "Obj. teacher, hand actions", short: "Obj.", group: "Hand", color: COLORS.obj, style: "light" },
-        { id: "kaT", label: "Touch teacher, arm, key phase", short: "Touch", group: "Arm · key phase", color: COLORS.touch, style: "hatch" },
-        { id: "kaO", label: "Obj. teacher, arm, key phase", short: "Obj.", group: "Arm · key phase", color: COLORS.obj, style: "hatch" },
-        { id: "khT", label: "Touch teacher, hand, key phase", short: "Touch", group: "Hand · key phase", color: COLORS.touch, style: "hatch" },
-        { id: "khO", label: "Obj. teacher, hand, key phase", short: "Obj.", group: "Hand · key phase", color: COLORS.obj, style: "hatch" },
-      ],
-      overview: ["aT", "aO", "hT", "hO"],
-      values: {
-        baoding: { aT: null, aO: null, hT: 0.89, hO: 0.89, kaT: null, kaO: null, khT: null, khO: null },
-        slide: { aT: null, aO: null, hT: 0.76, hO: 0.8, kaT: null, kaO: null, khT: null, khO: null },
-        peg: { aT: 0.58, aO: 0.35, hT: 0.7, hO: 0.71, kaT: 0.6, kaO: 0.29, khT: 0.72, khO: 0.67 },
-        gear: { aT: 0.7, aO: 0.59, hT: 0.87, hO: 0.84, kaT: 0.64, kaO: 0.36, khT: 0.82, khO: 0.61 },
-        shell: { aT: 0.59, aO: 0.49, hT: 0.68, hO: 0.53, kaT: 0.63, kaO: 0.48, khT: 0.67, khO: 0.4 },
-        syringe: { aT: 0.73, aO: 0.31, hT: 0.8, hO: 0.43, kaT: 0.5, kaO: 0.25, khT: 0.73, khO: 0.34 },
-        tongs: { aT: 0.84, aO: 0.38, hT: 0.88, hO: 0.62, kaT: 0.68, kaO: 0.35, khT: 0.85, khO: 0.51 },
-        texture: { aT: 0.89, aO: 0.78, hT: 0.89, hO: 0.88, kaT: 0.82, kaO: 0.62, khT: 0.86, khO: 0.74 },
-      },
-      scale: { unit: "R²", max: 1 },
-      digits: 2,
-      naLabel: "n/a: the arm is fixed",
-      notes: {
-        baoding: "The arm is fixed on Baoding, so only hand actions are predicted. Both teachers are equally predictable, matching the near-tie between their students.",
-        slide: "The arm is fixed on Stick Slide, so only hand actions are predicted. The object-state teacher is slightly more predictable here, matching the one task where its student ends ahead.",
-        tongs: "Key phase: reaching the articulation goals.",
-        syringe: "Key phase: reaching the articulation goals.",
-        peg: "Key phase: searching for the hole.",
-        gear: "Key phase: searching for the shaft.",
-        shell: "Key phase: the lift.",
-        texture: "Key phase: contact before lifting.",
-      },
-    },
   ],
+};
+
+/* Teacher ablations, shown by <TeacherAblations> */
+
+type Values = ViewDef["values"];
+
+// Object-state teachers retrained to the tactile teachers' success (suppl. "matched teachers").
+export const MATCHED_TEACHERS: Values = {
+  baoding: { TT: [176.7, 15.7], OT: [181.6, 3.6], TD: [101.7, 29.3], TR: [173.9, 8.0], OD: [98.8, 20.9], OR: [162.9, 7.3] },
+  slide: { TT: [81.4, 6.3], OT: [82.7, 6.3], TD: [64.3, 17.8], TR: [76.7, 14.3], OD: [57.2, 5.2], OR: [83.5, 6.2] },
+  peg: { TT: [90.6, 0.3], OT: [91.5, 1.9], TD: [71.7, 6.5], TR: [86.9, 3.2], OD: [28.1, 7.3], OR: [62.3, 7.1] },
+  gear: { TT: [99.7, 0.1], OT: [99.8, 0.1], TD: [98.7, 0.9], TR: [99.5, 0.1], OD: [94.0, 2.1], OR: [96.1, 1.4] },
+  shell: { TT: [86.5, 2.8], OT: [87.2, 7.0], TD: [33.4, 1.6], TR: [71.0, 0.1], OD: [6.2, 3.7], OR: [64.4, 0.8] },
+  syringe: { TT: [52.4, 2.0], OT: [56.0, 3.3], TD: [42.9, 1.6], TR: [70.3, 1.2], OD: [5.6, 2.7], OR: [26.1, 2.7] },
+  tongs: { TT: [56.2, 9.5], OT: [60.6, 2.1], TD: [54.6, 2.4], TR: [65.0, 2.1], OD: [3.9, 2.5], OR: [14.0, 1.8] },
+  texture: { TT: [84.2, 0.6], OT: [86.4, 7.5], TD: [55.1, 4.4], TR: [57.5, 0.1], OD: [48.3, 1.2], OR: [51.8, 27.8] },
+};
+
+// t: teacher, d: student after DAgger, r: student after RL. T: touch, B: touch + object state, O: object state.
+export const TEACHER_INPUTS: Values = {
+  peg: { tT: [90.6, 0.3], tB: [96.7, 0.3], tO: [97.5, 1.0], dT: [71.7, 6.5], dB: [42.0, 4.8], dO: [21.5, 5.0], rT: [86.9, 3.2], rB: [79.1, 3.0], rO: [72.3, 3.7] },
+  syringe: { tT: [52.4, 2.0], tB: [97.5, 0.6], tO: [97.4, 0.6], dT: [42.9, 1.6], dB: [4.1, 1.3], dO: [4.6, 0.9], rT: [70.3, 1.2], rB: [33.6, 13.1], rO: [21.4, 4.2] },
+  tongs: { tT: [56.2, 9.5], tB: [87.8, 2.7], tO: [86.3, 1.0], dT: [54.6, 2.4], dB: [17.0, 4.5], dO: [16.0, 0.3], rT: [65.0, 2.1], rB: [20.0, 0.4], rO: [9.8, 0.1] },
+};
+
+/* Held-out R² of predicting teacher actions from proprioception, shown by <WhyTouchTransfers> */
+
+// a: arm, h: hand, k: key phase. T: touch teacher, O: object-state teacher. null: the arm is fixed.
+export const PREDICTABILITY: Values = {
+  baoding: { aT: null, aO: null, hT: 0.89, hO: 0.89, kaT: null, kaO: null, khT: null, khO: null },
+  slide: { aT: null, aO: null, hT: 0.76, hO: 0.8, kaT: null, kaO: null, khT: null, khO: null },
+  peg: { aT: 0.58, aO: 0.35, hT: 0.7, hO: 0.71, kaT: 0.6, kaO: 0.29, khT: 0.72, khO: 0.67 },
+  gear: { aT: 0.7, aO: 0.59, hT: 0.87, hO: 0.84, kaT: 0.64, kaO: 0.36, khT: 0.82, khO: 0.61 },
+  shell: { aT: 0.59, aO: 0.49, hT: 0.68, hO: 0.53, kaT: 0.63, kaO: 0.48, khT: 0.67, khO: 0.4 },
+  syringe: { aT: 0.73, aO: 0.31, hT: 0.8, hO: 0.43, kaT: 0.5, kaO: 0.25, khT: 0.73, khO: 0.34 },
+  tongs: { aT: 0.84, aO: 0.38, hT: 0.88, hO: 0.62, kaT: 0.68, kaO: 0.35, khT: 0.85, khO: 0.51 },
+  texture: { aT: 0.89, aO: 0.78, hT: 0.89, hO: 0.88, kaT: 0.82, kaO: 0.62, khT: 0.86, khO: 0.74 },
 };
 
 export const RESULT_BLOCKS = { scratch: scratchBlock, transfer: transferBlock };

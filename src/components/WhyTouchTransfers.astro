@@ -2,7 +2,9 @@
 import { Icon } from "astro-icon/components";
 import type { ImageMetadata } from "astro";
 import { COLORS } from "../data/results";
+import PairedBars from "./PairedBars.astro";
 import {
+  PREDICTABILITY_ROWS,
   PREDICTABILITY_TASKS,
   type PredictabilityMetric,
 } from "../data/predictability";
@@ -41,6 +43,15 @@ const colors = [COLORS.touch, COLORS.obj];
 const fills = ["var(--research-touch)", "var(--research-object)"];
 const limbs = ["arm", "hand"] as const;
 
+const overview = metrics.map((metric) => ({
+  ...metric,
+  rows: PREDICTABILITY_ROWS.map((row) => {
+    const { arm, hand } = PREDICTABILITY_TASKS.find((t) => t.id === row.id)!
+      .metrics[metric.id];
+    return { ...row, values: [arm, hand] };
+  }),
+}));
+
 const display = (value: number, metric: PredictabilityMetric) =>
   metric === "gap" && value < 0.1 ? value.toFixed(3) : value.toFixed(2);
 ---
@@ -51,7 +62,7 @@ const display = (value: number, metric: PredictabilityMetric) =>
   aria-label="Teacher action predictability and student transfer"
 >
   <div class="why-toolbar">
-    <h3>Predictability and transfer by task</h3>
+    <h3>Tactile teachers' actions are easier to predict from proprioception</h3>
     <div class="why-legend">
       {
         names.map((name, i) => (
@@ -70,13 +81,19 @@ const display = (value: number, metric: PredictabilityMetric) =>
     </div>
   </div>
   <div class="research-switch why-tasks" role="group" aria-label="Task">
+    <button
+      type="button"
+      data-why-choice="overview"
+      data-has-phase="true"
+      aria-pressed="true">All tasks</button
+    >
     {
-      PREDICTABILITY_TASKS.map((task, i) => (
+      PREDICTABILITY_TASKS.map((task) => (
         <button
           type="button"
           data-why-choice={task.id}
           data-has-phase={String(Boolean(task.phase))}
-          aria-pressed={i === 0 ? "true" : "false"}
+          aria-pressed="false"
         >
           {task.name}
         </button>
@@ -84,15 +101,48 @@ const display = (value: number, metric: PredictabilityMetric) =>
     }
   </div>
 
+  <article class="why-overview" data-why-task="overview">
+    <div
+      class="research-switch why-metrics"
+      role="group"
+      aria-label="Predictability measurement"
+    >
+      {
+        overview.map((metric, j) => (
+          <button
+            type="button"
+            data-why-metric-choice={metric.id}
+            aria-pressed={j === 0 ? "true" : "false"}
+          >
+            {metric.label}
+          </button>
+        ))
+      }
+    </div>
+    {
+      overview.map((metric, j) => (
+        <div data-why-metric={metric.id} hidden={j !== 0}>
+          <p class="research-muted">{metric.description}</p>
+          <PairedBars
+            label={metric.label}
+            columns={[{ title: "Arm actions" }, { title: "Hand actions" }]}
+            bars={names.map((name, k) => ({ name, fill: fills[k] }))}
+            rows={metric.rows}
+            ticks={["0", "0.5", "1.0"]}
+            format={(value) => display(value, metric.id)}
+            lower={metric.id === "gap"}
+            empty={["Fixed arm", "No separate key phase"]}
+          />
+        </div>
+      ))
+    }
+  </article>
+
   {
-    PREDICTABILITY_TASKS.map((task, i) => {
+    PREDICTABILITY_TASKS.map((task) => {
       const poster = posters[`../assets/touchdexbench/${task.poster}.jpg`];
       return (
-        <article
-          class="why-task-content"
-          data-why-task={task.id}
-          hidden={i !== 0}
-        >
+        <article class="why-task-content" data-why-task={task.id} hidden>
           <div class="why-task-overview">
             {poster && (
               <img
@@ -351,6 +401,12 @@ const display = (value: number, metric: PredictabilityMetric) =>
   .why-tasks {
     padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--research-border);
+  }
+  .why-overview {
+    margin-top: 0.85rem;
+  }
+  .why-overview .research-muted {
+    margin-block: 0.6rem 0.8rem;
   }
   .why-task-overview {
     display: grid;

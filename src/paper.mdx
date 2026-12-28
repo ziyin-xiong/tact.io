@@ -25,6 +25,7 @@ import TactileSimulation from "./components/TactileSimulation.astro";
 import TACTPipeline from "./components/TACTPipeline.astro";
 import AuxiliaryGoals from "./components/AuxiliaryGoals.astro";
 import ResultsExplorer from "./components/ResultsExplorer.astro";
+import TeacherAblations from "./components/TeacherAblations.astro";
 import WhyTouchTransfers from "./components/WhyTouchTransfers.astro";
 import RealWorld from "./components/RealWorld.astro";
 import Wide from "./components/Wide.astro";
@@ -82,6 +83,7 @@ import demoVideo from "./assets/demo_video.mp4";
       children: [
         { label: "Teachers", href: "#results-touch" },
         { label: "Students", href: "#results-transfer" },
+        { label: "Ablations", href: "#ablations" },
         { label: "Why Touch Transfers", href: "#why-touch-transfers" },
       ],
     },
@@ -319,11 +321,23 @@ We first compare four types of policies, all trained from scratch with RL and di
 
 ### Touch-Taught Students
 
-TACT distills each tactile teacher into a proprioception-only student, then refines the student with RL. Object-state teachers match or beat the tactile teachers on every task, yet their students end lower on six of eight: a better teacher does not make a better student. Tactile teachers' actions are also easier to predict from proprioceptive histories, which helps explain why they transfer better.
+TACT distills each tactile teacher into a proprioception-only student, then refines the student with RL. Object-state teachers match or beat the tactile teachers on every task, yet their students end lower on six of eight: a better teacher does not make a better student.
 
 <Wide>
   <div class="mx-auto max-w-6xl px-2">
     <ResultsExplorer block="transfer" />
+  </div>
+</Wide>
+
+<div id="ablations" class="scroll-mt-24"></div>
+
+### Ablations
+
+Is the gap caused by how strong the teacher is, or by how much it observes? We match the two teachers in success, then give a tactile teacher object state as an extra input.
+
+<Wide>
+  <div class="mx-auto max-w-6xl px-2">
+    <TeacherAblations />
   </div>
 </Wide>
 

@@ -1,0 +1,254 @@
+---
+// Tasks as rows, two quantities as columns, one bar per compared policy in each cell.
+import type { Value } from "../data/results";
+
+type Column = { title: string; stage?: string; hidden?: boolean };
+type Row = {
+  id: string;
+  name: string;
+  dot: string;
+  unit?: string;
+  max: number;
+  // values[column][bar]
+  values: Value[][];
+};
+
+interface Props {
+  label: string;
+  columns: Column[];
+  bars: { name: string; fill: string }[];
+  rows: Row[];
+  ticks: string[];
+  format?: (value: number) => string;
+  // Smaller values are better.
+  lower?: boolean;
+  // Text of a cell without values, per column.
+  empty?: string[];
+}
+
+const {
+  label,
+  columns,
+  bars,
+  rows,
+  ticks,
+  format = (value: number) => value.toFixed(1),
+  lower = false,
+  empty = [],
+} = Astro.props;
+
+const mean = (v: Value) => (Array.isArray(v) ? v[0] : v);
+const std = (v: Value) => (Array.isArray(v) ? v[1] : 0);
+const pct = (x: number, max: number) =>
+  Math.max(0, Math.min(100, (x / max) * 100));
+const best = (cell: Value[]) => {
+  const values = cell.map(mean).filter((v) => v !== null);
+  return lower ? Math.min(...values) : Math.max(...values);
+};
+---
+
+<div class="pb" role="table" aria-label={label}>
+  <div class="pb-row pb-head" role="row">
+    <span role="columnheader"><span class="sr-only">Task</span></span>
+    {
+      columns.map((column) => (
+        <div
+          class="pb-column"
+          role="columnheader"
+          data-stage={column.stage}
+          hidden={column.hidden}
+        >
+          <b>{column.title}</b>
+          <span class="pb-axis" aria-hidden="true">
+            {ticks.map((tick) => (
+              <span>{tick}</span>
+            ))}
+          </span>
+        </div>
+      ))
+    }
+  </div>
+  {
+    rows.map((row) => (
+      <div class="pb-row" role="row">
+        <span class="pb-task" role="rowheader">
+          <i style={`--dot:${row.dot}`} aria-hidden="true" />
+          <span>
+            {row.name}
+            {row.unit && <small>{row.unit}</small>}
+          </span>
+        </span>
+        {columns.map((column, c) => {
+          const cell = row.values[c];
+          const top = best(cell);
+          return (
+            <div
+              class="pb-cell"
+              role="cell"
+              data-stage={column.stage}
+              hidden={column.hidden}
+            >
+              {cell.every((v) => v === null) ? (
+                <span class="pb-empty">{empty[c]}</span>
+              ) : (
+                cell.map((value, b) => {
+                  const v = mean(value)!;
+                  const sd = std(value);
+                  const low = pct(v - sd, row.max);
+                  return (
+                    <div class="pb-lane">
+                      <span class="sr-only">{bars[b].name}</span>
+                      <span class="pb-track" aria-hidden="true">
+                        <span
+                          class="pb-bar"
+                          style={`width:${pct(v, row.max)}%;background:${bars[b].fill}`}
+                        />
+                        {sd > 0 && (
+                          <span
+                            class="pb-std"
+                            style={`left:${low}%;width:${pct(v + sd, row.max) - low}%`}
+                          />
+                        )}
+                      </span>
+                      <span class:list={["pb-value", v === top && "pb-best"]}>
+                        {format(v)}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          );
+        })}
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .pb {
+    display: grid;
+  }
+  .pb-row {
+    display: grid;
+    grid-template-columns: 8.4rem repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    align-items: center;
+    padding-block: 0.42rem;
+    border-top: 1px solid var(--research-border);
+  }
+  .pb-head {
+    align-items: end;
+    padding-block: 0 0.3rem;
+    border-top: 0;
+  }
+  .pb-column {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.86rem;
+  }
+  .pb-axis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-right: 2.9rem;
+    color: var(--research-muted);
+    font-size: 0.66rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .pb-axis :nth-child(2) {
+    text-align: center;
+  }
+  .pb-axis :nth-child(3) {
+    text-align: right;
+  }
+  .pb-task {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .pb-task i {
+    flex: 0 0 auto;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--dot);
+  }
+  .pb-task small {
+    display: block;
+    color: var(--research-muted);
+    font-size: 0.66rem;
+    font-weight: 500;
+  }
+  .pb-cell {
+    display: grid;
+    gap: 0.16rem;
+  }
+  .pb-lane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.4rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .pb-track {
+    position: relative;
+    height: 0.72rem;
+    border-radius: 0.2rem;
+    background: var(--research-surface);
+  }
+  .pb-bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 0.2rem;
+  }
+  .pb-std {
+    position: absolute;
+    top: 50%;
+    height: 0.36rem;
+    border: solid color-mix(in srgb, var(--research-ink) 62%, transparent);
+    border-width: 0 1px;
+    transform: translateY(-50%);
+  }
+  .pb-std::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.5px);
+    width: 100%;
+    height: 1px;
+    background: color-mix(in srgb, var(--research-ink) 62%, transparent);
+  }
+  .pb-value {
+    color: var(--research-muted);
+    font-size: 0.74rem;
+    line-height: 1.1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .pb-best {
+    color: var(--research-ink);
+    font-weight: 750;
+  }
+  .pb-empty {
+    color: var(--research-muted);
+    font-size: 0.72rem;
+    font-style: italic;
+  }
+  @media (max-width: 760px) {
+    .pb-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.3rem 0.9rem;
+    }
+    .pb-head > :first-child {
+      display: none;
+    }
+    .pb-task {
+      grid-column: 1 / -1;
+    }
+    .pb-task small {
+      display: inline;
+      margin-left: 0.35rem;
+    }
+  }
+</style>
