@@ -429,7 +429,7 @@ const transferBlock: BlockDef = {
       id: "id",
       label: "ID",
       kind: "main",
-      title: "Touch-taught students beat direct proprioceptive RL on all eight tasks",
+      title: "Touch teaches better than object state on six of eight tasks",
       caption:
         "Proprioception-only students distilled with DAgger from a tactile or an object-state teacher, then refined with RL, with matched procedures and budgets. Mean ± std over two training seeds.",
       tasks: allTransfer,
