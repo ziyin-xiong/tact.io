@@ -2,11 +2,6 @@
 // (cvpr_overleaf/sec/arxiv/5_exp.tex and suppl.tex); the table each view comes from is named on it.
 // A value is a mean, [mean, std] over training seeds, or null when the paper does not report it.
 
-import flatEncoder from "../assets/encoders/flat.webp";
-import pointLinkEncoder from "../assets/encoders/point-link.webp";
-import setHandEncoder from "../assets/encoders/set-hand.webp";
-import spatioTemporalEncoder from "../assets/encoders/spatio-temporal.webp";
-
 export type Value = number | [number, number] | null;
 
 export type ModeId = "dynamic" | "coordination" | "assembly" | "fragile" | "tools" | "identification";
@@ -108,10 +103,10 @@ export type ViewDef = {
   // Radar drawn as one radial bar per overview series inside each covered task's slice, on this view's scale.
   radarBars?: { legend: string };
   notes?: Record<string, string>;
-  // Picture cards under the bars that explain the compared methods. `series` gives the card its bar colour.
+  // Short notes under the bars that explain the compared methods. `series` gives the note its bar colour.
   guide?: {
     title: string;
-    items: { series: string; name: string; image: string; key: string; text: string }[];
+    items: { series: string; name: string; key: string; text: string }[];
   };
   digits?: number;
   // Text for a missing value in the all-task list (default: "not evaluated").
@@ -367,14 +362,14 @@ const scratchBlock: BlockDef = {
         slide: "Seven-channel force–torque touch (F₇).",
       },
       radarBars: { legend: "One radial bar per encoder, colored as in the chart" },
-      // Structures: suppl. Sec. C and its encoder schematic; the renders are that figure's.
+      // Structures: suppl. Sec. C.
       guide: {
         title: "What each encoder knows about touch location",
         items: [
-          { series: "f4", name: "Flat MLP", image: flatEncoder.src, key: "Taxel index", text: "Reads all taxels in a fixed order" },
-          { series: "pl", name: "Point-link", image: pointLinkEncoder.src, key: "Link + position", text: "Adds taxel positions and normals, pools per link" },
-          { series: "sh", name: "Set-hand", image: setHandEncoder.src, key: "No location", text: "Pools all taxels together" },
-          { series: "st", name: "Spatio-temporal", image: spatioTemporalEncoder.src, key: "3D taxel pose", text: "Attends across links and time" },
+          { series: "f4", name: "Flat MLP", key: "Taxel index", text: "Reads all taxels in a fixed order" },
+          { series: "pl", name: "Point-link", key: "Link + position", text: "Adds taxel positions and normals, pools per link" },
+          { series: "sh", name: "Set-hand", key: "No location", text: "Pools all taxels together" },
+          { series: "st", name: "Spatio-temporal", key: "3D taxel pose", text: "Attends across links and time" },
         ],
       },
     },

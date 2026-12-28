@@ -759,11 +759,6 @@ class Explorer {
     const list = html("ul", "rx-guide-list", undefined, box);
     for (const item of guide.items) {
       const card = html("li", "rx-guide-card", undefined, list);
-      const img = html("img", "", undefined, card) as HTMLImageElement;
-      img.src = item.image;
-      img.alt = "";
-      img.width = 480;
-      img.height = 337;
       const name = html("p", "rx-guide-name", undefined, card);
       const dot = html("span", "rx-guide-dot", undefined, name);
       dot.style.background = barBackground(this.view.series.find((s) => s.id === item.series)!);
