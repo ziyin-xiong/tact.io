@@ -91,7 +91,7 @@ import demoVideo from "./assets/demo_video.mp4";
       label: "Real World",
       href: "#real-world",
       children: [
-        { label: "Side by Side", href: "#real-world-compare" },
+        { label: "Comparison", href: "#real-world-compare" },
         { label: "All Trials", href: "#real-world-trials" },
       ],
     },
@@ -331,7 +331,7 @@ TACT distills each tactile teacher into a proprioception-only student, then refi
 
 <div id="ablations" class="scroll-mt-24"></div>
 
-### Ablations
+### Teacher Strength or Teacher Inputs?
 
 Is the gap caused by how strong the teacher is, or by how much it observes? We match the two teachers in success, then give a tactile teacher object state as an extra input.
 
@@ -367,7 +367,7 @@ TACT students observe only proprioception, so they run on a real robot without t
 
 <div id="real-world-compare" class="scroll-mt-24"></div>
 
-### Side by Side
+### Qualitative Comparison
 
 Touch → P searches through contact, aligns the peg over the hole and inserts it in under a second. Obj. → P drifts away from the hole and stalls at its rim, and P-RL tilts the peg until it slides off the block.
 
