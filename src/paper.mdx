@@ -307,7 +307,9 @@ Ten dexterous manipulation tasks across six interaction modes, with procedurally
 
 ### Touch vs. Proprioception
 
-We first train every policy from scratch with RL, changing only what the actor observes: proprioception alone, or proprioception plus whole-hand contact depth, contact force, or wrist RGB-D. Touch gives large gains where contact is hard to infer from joint motion: rearranging contacts (Baoding), holding a functional grasp while actuating a tool (Tongs, Syringe), contact-guided alignment (Peg Insertion), regulating load (Fragile Shell), and telling surfaces apart (Texture ID).
+We first compare four types of policies, all trained from scratch with RL and differing only in what the actor observes. One uses proprioception alone (P). Each of the others adds one signal: whole-hand contact depth (D), whole-hand contact force (F), or wrist RGB-D (V).
+
+Touch gives large gains where contact is hard to infer from joint motion: rearranging contacts (Baoding), actuating a held tool (Tongs, Syringe), aligning by contact (Peg Insertion), regulating load (Fragile Shell), and distinguishing textures (Texture ID).
 
 <Wide>
   <div class="mx-auto max-w-6xl px-2">
