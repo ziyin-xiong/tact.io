@@ -366,10 +366,10 @@ const scratchBlock: BlockDef = {
       guide: {
         title: "What each encoder knows about touch location",
         items: [
-          { series: "f4", name: "Flat MLP", key: "Taxel index", text: "Reads all taxels in a fixed order" },
-          { series: "pl", name: "Point-link", key: "Link + position", text: "Adds taxel positions and normals, pools per link" },
-          { series: "sh", name: "Set-hand", key: "No location", text: "Pools all taxels together" },
-          { series: "st", name: "Spatio-temporal", key: "3D taxel pose", text: "Attends across links and time" },
+          { series: "f4", name: "Flat MLP", key: "Taxel ID", text: "Fixed input order, no coordinates" },
+          { series: "pl", name: "Point-link", key: "Link ID + local pose", text: "Position and normal in the link frame" },
+          { series: "sh", name: "Set-hand", key: "No location", text: "All taxels are pooled together" },
+          { series: "st", name: "Spatio-temporal", key: "Global pose", text: "Position and normal in the palm frame" },
         ],
       },
     },
