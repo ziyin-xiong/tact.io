@@ -92,7 +92,7 @@ const initialBeta = 0.5; // iteration 11
               <video
                 src={teacher.clip}
                 poster={teacher.poster.src}
-                width="960"
+                width="1120"
                 height="720"
                 muted
                 loop
@@ -147,7 +147,7 @@ const initialBeta = 0.5; // iteration 11
       <div class="tact-flow-arrow" aria-hidden="true">
         <Icon name="ri:arrow-down-s-line" />
       </div>
-      <div class="tact-policy-box tact-teacher-policy">
+      <div class="tact-policy-box tact-network">
         <span data-teacher-name>Touch teacher</span>
         <small>MLP encoders + LSTM actor</small>
       </div>
@@ -159,8 +159,8 @@ const initialBeta = 0.5; // iteration 11
         </div>
       </div>
       <p class="tact-stage-caption">
-        Both teachers and P-RL share the same architecture and privileged critic
-        input. Only the actor's observations differ.
+        For each task, all policies use the same critic network and privileged
+        critic inputs.
       </p>
     </article>
 
@@ -508,6 +508,15 @@ const initialBeta = 0.5; // iteration 11
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1.15rem;
     }
+    /* The distillation stage sets the height; the clip and the refinement boxes take up the rest. */
+    .tact-example {
+      flex: 1;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .tact-example .tact-example-frame {
+      aspect-ratio: auto;
+      min-height: 9rem;
+    }
     .tact-pipe-stage:not(:last-child)::after {
       content: "";
       position: absolute;
@@ -662,7 +671,8 @@ const initialBeta = 0.5; // iteration 11
     width: 0.95rem;
     height: 0.95rem;
   }
-  .tact-proprio-chip {
+  .tact-proprio-chip,
+  .tact-network {
     background: rgb(140 120 216 / 0.09);
     color: var(--tact-emph);
   }
@@ -790,7 +800,8 @@ const initialBeta = 0.5; // iteration 11
     gap: 2px;
   }
   .tact-rollout i {
-    height: 0.62rem;
+    aspect-ratio: 0.75;
+    max-height: 0.8rem;
     border-radius: 2px;
     background: var(--research-proprio);
     transition: background-color 180ms ease;
