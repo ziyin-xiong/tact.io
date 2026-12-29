@@ -80,6 +80,8 @@ export type ViewDef = {
   kind: "main" | "ablation";
   title: string;
   caption: string;
+  // Tasks marked with a dagger in the all-task list, and the small print that explains it.
+  footnote?: { tasks: string[]; text: string };
   tasks: string[];
   series: SeriesDef[];
   // Series drawn in the all-task view, and teacher values drawn there as dashed ticks.
@@ -420,6 +422,13 @@ const transferRadar = {
   rim: ["TR", "OR", "PRL"],
 };
 
+// Tongs and Syringe: goal limits and starts from the runs' sgs.json and TACTILE_SGS_FIXED_TASK. Both counts include the lift.
+const threeGoalFootnote = {
+  tasks: ["syringe", "tongs"],
+  text: "Teachers train on up to 10 successive goals per episode. Students train on the 3-goal evaluation task (lift, repose, actuate), so they can outperform their teachers.",
+};
+const threeGoalNote = `${threeGoalFootnote.text} P-RL receives the same 3-goal refinement and budget as the students.`;
+
 const transferBlock: BlockDef = {
   id: "transfer",
   label: "Teacher–student transfer",
@@ -432,6 +441,7 @@ const transferBlock: BlockDef = {
       title: "Touch teaches better than object state on six of eight tasks",
       caption:
         "Proprioception-only students distilled with DAgger from a tactile or an object-state teacher, then refined with RL, with matched procedures and budgets. Mean ± std over two training seeds.",
+      footnote: threeGoalFootnote,
       tasks: allTransfer,
       series: [prlSeries, ...teacherStudentSeries("Obj. teacher")],
       overview: ["PRL", "TR", "OR"],
@@ -448,8 +458,8 @@ const transferBlock: BlockDef = {
       },
       radar: transferRadar,
       notes: {
-        tongs: refinedPrlNote,
-        syringe: refinedPrlNote,
+        tongs: threeGoalNote,
+        syringe: threeGoalNote,
         texture:
           "Given a lift, the Touch → P student picks the commanded texture 81% of the time (teacher: 95%; chance: 50%); more of its episodes end without a lift.",
       },
@@ -461,6 +471,7 @@ const transferBlock: BlockDef = {
       title: "The transfer advantage persists under distribution shift",
       caption:
         "The same policies with one factor outside its training range. Mean ± std over two training seeds.",
+      footnote: threeGoalFootnote,
       tasks: allTransfer,
       series: [
         prlSeries,
@@ -513,7 +524,7 @@ const transferBlock: BlockDef = {
       notes: Object.fromEntries(
         allTransfer.map((id) => [
           id,
-          `OOD: ${oodFactor[id]}${id === "tongs" || id === "syringe" ? ` ${refinedPrlNote}` : ""}`,
+          `OOD: ${oodFactor[id]}${id === "tongs" || id === "syringe" ? ` ${threeGoalNote}` : ""}`,
         ]),
       ),
     },

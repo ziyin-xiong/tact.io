@@ -692,7 +692,8 @@ class Explorer {
       const dot = html("span", "rx-row-dot", undefined, label);
       dot.style.background = MODES[task.mode].band;
       const names = html("span", "rx-row-names", undefined, label);
-      html("span", "rx-row-name", task.name, names);
+      const name = html("span", "rx-row-name", task.name, names);
+      if (view.footnote?.tasks.includes(task.id)) html("sup", "rx-dagger", "†", name);
       if (scale.unit !== mainUnit) html("span", "rx-row-unit", `${scale.unit} · 0–${scale.max}`, names);
       label.addEventListener("click", () => this.toggleLock(task.id));
       label.addEventListener("pointerenter", () => this.previewSlice(task.id));
@@ -733,6 +734,7 @@ class Explorer {
     });
 
     html("p", "rx-caption", view.caption, this.panel);
+    if (view.footnote) html("p", "rx-caption rx-footnote", `† ${view.footnote.text}`, this.panel);
     this.renderGuide();
   }
 
