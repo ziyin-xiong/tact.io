@@ -25,6 +25,7 @@ import TactileSimulation from "./components/TactileSimulation.astro";
 import TACTPipeline from "./components/TACTPipeline.astro";
 import AuxiliaryGoals from "./components/AuxiliaryGoals.astro";
 import ResultsExplorer from "./components/ResultsExplorer.astro";
+import BehaviorCompare from "./components/BehaviorCompare.astro";
 import TeacherAblations from "./components/TeacherAblations.astro";
 import WhyTouchTransfers from "./components/WhyTouchTransfers.astro";
 import RealWorld from "./components/RealWorld.astro";
@@ -83,6 +84,7 @@ import demoVideo from "./assets/demo_video.mp4";
       children: [
         { label: "Teachers", href: "#results-touch" },
         { label: "Students", href: "#results-transfer" },
+        { label: "Behaviors", href: "#behaviors" },
         { label: "Ablations", href: "#ablations" },
         { label: "Why Touch Transfers", href: "#why-touch-transfers" },
       ],
@@ -326,6 +328,18 @@ TACT distills each tactile teacher into a proprioception-only student, then refi
 <Wide>
   <div class="mx-auto max-w-6xl px-2">
     <ResultsExplorer block="transfer" />
+  </div>
+</Wide>
+
+<div id="behaviors" class="scroll-mt-24"></div>
+
+### Learned Behaviors
+
+Both teachers solve these tasks, but they behave differently, and so do their students. Slow-motion close-ups show the two teachers, then the three proprioception-only policies.
+
+<Wide>
+  <div class="mx-auto max-w-6xl px-2">
+    <BehaviorCompare />
   </div>
 </Wide>
 

@@ -1,0 +1,473 @@
+---
+// Zoomed-in rollouts, one task at a time: the two teachers, then the three proprioceptive policies.
+// The panels of a step are one video, so they stay in sync. Data: src/data/behaviors.ts.
+import { Icon } from "astro-icon/components";
+import type { ImageMetadata } from "astro";
+import { BEHAVIORS, PANELS, type StepId } from "../data/behaviors";
+import { COLORS, MODES, RESULT_BLOCKS } from "../data/results";
+import "../styles/research.css";
+
+const videos = import.meta.glob<string>("../assets/behaviors/*.mp4", {
+  eager: true,
+  import: "default",
+});
+const posters = import.meta.glob<ImageMetadata>("../assets/behaviors/*.jpg", {
+  eager: true,
+  import: "default",
+});
+
+const steps: { id: StepId; label: string }[] = [
+  { id: "teachers", label: "Teachers" },
+  { id: "students", label: "Students" },
+];
+const color = { touch: COLORS.touch, obj: COLORS.obj, prl: COLORS.proprio };
+
+// Policy names ("Obj. → P", "P-RL") never break across lines.
+const unbroken = (text: string) =>
+  text.replace(/ → /g, "\u00a0→\u00a0").replace(/P-RL/g, "P\u2011RL");
+
+const tasks = BEHAVIORS.map((task) => {
+  const { name, mode } = RESULT_BLOCKS.transfer.tasks.find(
+    (t) => t.id === task.id,
+  )!;
+  return { ...task, name, dot: MODES[mode].band };
+});
+const clips = tasks.flatMap((task) =>
+  steps.map((step) => ({
+    ...task[step.id],
+    task,
+    step: step.id,
+    panels: PANELS[step.id],
+    video: videos[`../assets/behaviors/${task.id}-${step.id}.mp4`],
+    poster: posters[`../assets/behaviors/${task.id}-${step.id}.jpg`].src,
+  })),
+);
+---
+
+<section
+  class="research-panel not-prose bc"
+  data-behavior-compare
+  aria-label="Zoomed-in rollouts of teachers and students"
+>
+  <div class="research-switch" role="group" aria-label="Task">
+    {
+      tasks.map((task, i) => (
+        <button
+          type="button"
+          data-bc-task={task.id}
+          aria-pressed={i === 0 ? "true" : "false"}
+        >
+          <i class="bc-dot" style={`--dot:${task.dot}`} aria-hidden="true" />
+          {task.name}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="bc-head">
+    <div class="bc-looks">
+      {
+        clips.map((clip, i) => (
+          <h3 data-bc-look={`${clip.task.id}-${clip.step}`} hidden={i !== 0}>
+            {unbroken(clip.look)}
+          </h3>
+        ))
+      }
+    </div>
+    <div class="research-switch bc-steps" role="group" aria-label="Policies">
+      {
+        steps.map((step, i) => (
+          <button
+            type="button"
+            data-bc-step={step.id}
+            aria-pressed={i === 0 ? "true" : "false"}
+          >
+            {step.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="bc-stage">
+    {
+      clips.map((clip, i) => (
+        <figure
+          data-bc-clip={`${clip.task.id}-${clip.step}`}
+          data-stress={clip.stress && JSON.stringify(clip.stress)}
+          hidden={i !== 0}
+        >
+          <video
+            data-src={clip.video}
+            data-poster={clip.poster}
+            poster={i === 0 ? clip.poster : undefined}
+            muted
+            playsinline
+            preload="none"
+            aria-label={`${clip.task.name}, ${clip.panels.map((p) => p.label).join(" vs. ")}: ${clip.look}`}
+          />
+          <div class:list={["bc-panels", `is-${clip.panels.length}`]}>
+            {clip.panels.map((panel, k) => (
+              <div class="bc-panel" style={`--c:${color[panel.id]}`}>
+                <div class="bc-tags">
+                  <span class="bc-label">{panel.label}</span>
+                  <span
+                    class="bc-outcome"
+                    data-ok={String(clip.outcomes[k].ok)}
+                    data-bc-outcome={
+                      [clip.outcomeAt].flat().at(k) ??
+                      [clip.outcomeAt].flat()[0]
+                    }
+                  >
+                    <Icon
+                      name={
+                        clip.outcomes[k].ok ? "ri:check-line" : "ri:close-line"
+                      }
+                      aria-hidden="true"
+                    />
+                    {clip.outcomes[k].text}
+                  </span>
+                </div>
+                {clip.stress && (
+                  <div class="bc-stress" data-bc-gauge aria-hidden="true">
+                    <span class="bc-stress-name">Stress</span>
+                    <span class="bc-stress-bar">
+                      <i />
+                      <b />
+                    </span>
+                    <span class="bc-stress-value">
+                      <span class="bc-stress-name">peak </span>
+                      <span data-bc-value>0%</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <span class="bc-speed">{clip.speed}</span>
+        </figure>
+      ))
+    }
+    <button class="bc-play" type="button" data-bc-play aria-label="Play">
+      <Icon name="ri:play-fill" class="bc-i-play" aria-hidden="true" />
+      <Icon name="ri:pause-fill" class="bc-i-pause" aria-hidden="true" />
+    </button>
+    <span class="bc-progress" data-bc-progress aria-hidden="true"></span>
+  </div>
+  {
+    tasks.map(
+      (task) =>
+        task.note && (
+          <p class="research-muted bc-note" data-bc-note={task.id} hidden>
+            {task.note}
+          </p>
+        ),
+    )
+  }
+</section>
+
+<script>
+  import { setupBehaviorCompare } from "../lib/behavior-compare";
+
+  setupBehaviorCompare();
+  document.addEventListener("astro:after-swap", setupBehaviorCompare);
+</script>
+
+<style>
+  .bc-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.3rem;
+    border-radius: 50%;
+    background: var(--dot);
+  }
+  [aria-pressed="true"] .bc-dot {
+    box-shadow: 0 0 0 1.5px #fff;
+  }
+
+  .bc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1.2rem;
+    margin-block: 0.95rem 0.75rem;
+  }
+  .bc-looks {
+    min-width: 0;
+  }
+  .bc-looks h3 {
+    text-wrap: balance;
+  }
+  .bc-steps {
+    flex-wrap: nowrap;
+  }
+
+  .bc-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.8rem;
+    aspect-ratio: 16 / 9;
+  }
+  .bc-stage figure {
+    position: absolute;
+    inset: 0;
+  }
+  .bc-stage video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  /* Same columns as the clips: 1920 px with 12 px between the panels; the gaps take the card's colour. */
+  .bc-panels {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    column-gap: 0.625%;
+    pointer-events: none;
+  }
+  .bc-panels.is-2 {
+    --n: 2;
+  }
+  .bc-panels.is-3 {
+    --n: 3;
+  }
+  .bc-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem;
+  }
+  .bc-panel + .bc-panel::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--gap) * -1 - 1px);
+    width: calc(var(--gap) + 2px);
+    background: var(--tact-card);
+    content: "";
+  }
+  .is-2 .bc-panel {
+    --gap: 1.258%;
+  }
+  .is-3 .bc-panel {
+    --gap: 1.899%;
+  }
+
+  .bc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem;
+  }
+  .bc-label {
+    border-radius: 0.45rem;
+    padding: 0.18rem 0.5rem;
+    background: rgb(255 255 255 / 0.88);
+    box-shadow: inset 0 0 0 1.5px var(--c);
+    color: var(--c);
+    font-size: 0.8rem;
+    font-weight: 750;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .bc-outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem 0.2rem 0.4rem;
+    background: #2a8a50;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(0.3rem) scale(0.94);
+    transition:
+      opacity 250ms ease,
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bc-outcome[data-ok="false"] {
+    background: #c9443a;
+  }
+  .bc-outcome[data-done="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .bc-stress {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 0.45rem;
+    padding: 0.16rem 0.5rem;
+    background: rgb(255 255 255 / 0.85);
+    color: #252a43;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .bc-stress-bar {
+    position: relative;
+    flex: 0 1 7rem;
+    width: 7rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #8b90a3;
+  }
+  /* The egg's colour scale of the clips, placed on a linear 0-100% bar. */
+  .bc-stress-bar i {
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      90deg,
+      #e0c46b 1%,
+      #e09900 2%,
+      #e05200 5%,
+      #bd1200 20%,
+      #75000a
+    );
+    clip-path: inset(0 calc(100% - var(--stress, 0%)) 0 0);
+  }
+  .bc-stress-bar b {
+    position: absolute;
+    top: -0.16rem;
+    bottom: -0.16rem;
+    left: var(--peak, 0%);
+    width: 2px;
+    background: #252a43;
+  }
+  .bc-stress-value {
+    min-width: 4.1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bc-speed {
+    position: absolute;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    border-radius: 0.4rem;
+    padding: 0.08rem 0.4rem;
+    background: rgb(255 255 255 / 0.8);
+    color: #4a5069;
+    font-size: 0.74rem;
+    font-weight: 650;
+    pointer-events: none;
+  }
+  .bc-play {
+    position: absolute;
+    bottom: 0.6rem;
+    left: 0.6rem;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.88);
+    box-shadow: 0 4px 12px -5px rgb(0 0 0 / 0.5);
+    color: #4a5069;
+    font-size: 1.15rem;
+    cursor: pointer;
+  }
+  .bc-play:hover {
+    color: #6a55bf;
+  }
+  .bc-i-pause,
+  [data-playing="true"] .bc-i-play {
+    display: none;
+  }
+  [data-playing="true"] .bc-i-pause {
+    display: block;
+  }
+  .bc-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--tact-brand-from),
+      var(--tact-brand-to)
+    );
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .bc-note {
+    margin-top: 0.6rem;
+  }
+
+  /* Room for the longest sentence, so the clip does not jump between steps. */
+  @media (max-width: 1100px) {
+    .bc-looks {
+      display: flex;
+      align-items: center;
+      min-height: 2.95rem;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .bc-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .bc-looks {
+      min-height: 3.95rem;
+    }
+    .bc-looks h3 {
+      font-size: 1rem;
+    }
+    /* Edge to edge: the clips need the width. */
+    .bc-stage {
+      margin-inline: calc(-1 * clamp(0.85rem, 2vw, 1.45rem));
+      border-radius: 0;
+    }
+    .bc-panel {
+      gap: 0.25rem;
+      padding: 0.35rem;
+    }
+    .bc-label,
+    .bc-outcome {
+      font-size: 0.68rem;
+    }
+    .bc-label {
+      padding: 0.12rem 0.35rem;
+    }
+    .bc-outcome {
+      gap: 0.1rem;
+      padding: 0.12rem 0.4rem 0.12rem 0.22rem;
+      font-size: 0.64rem;
+    }
+    .bc-stress {
+      gap: 0.3rem;
+      padding-inline: 0.35rem;
+      font-size: 0.66rem;
+    }
+    .bc-stress-name {
+      display: none;
+    }
+    .bc-stress-value {
+      min-width: 1.7rem;
+    }
+    .bc-play {
+      width: 1.8rem;
+      height: 1.8rem;
+      font-size: 1rem;
+    }
+  }
+</style>
