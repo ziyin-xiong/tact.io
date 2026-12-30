@@ -1,4 +1,4 @@
-// Zoomed-in behaviour clips shown by <BehaviorCompare>: the demo video's comparison, one episode per clip.
+// Zoomed-in behaviour clips shown by <BehaviorCompare>: the demo video's comparison (a failed panel may show another start).
 // Clips and timings come from scripts/behavior_clips.py; the sentences say what to look for in each clip.
 import timings from "./behaviors.json";
 
@@ -43,8 +43,12 @@ const text: {
       outcomes: [done("Inserted"), done("Inserted")],
     },
     students: {
-      look: "Both students find the hole; P-RL stays beside it",
-      outcomes: [done("Inserted"), done("Inserted"), failed("Not inserted")],
+      look: "Only Touch → P finds the hole; Obj. → P and P-RL stay beside it",
+      outcomes: [
+        done("Inserted"),
+        failed("Not inserted"),
+        failed("Not inserted"),
+      ],
     },
   },
   {
@@ -55,8 +59,8 @@ const text: {
       outcomes: [done("Seated"), done("Seated")],
     },
     students: {
-      look: "Touch → P searches; Obj. → P goes straight; P-RL never finds the shaft",
-      outcomes: [done("Seated"), done("Seated"), failed("Not seated")],
+      look: "Only Touch → P finds the shaft; Obj. → P and P-RL keep missing it",
+      outcomes: [done("Seated"), failed("Not seated"), failed("Not seated")],
     },
   },
   {
