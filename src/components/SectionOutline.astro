@@ -90,24 +90,47 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
 <aside class="not-prose fixed top-28 z-40 max-h-[calc(100vh-9rem)] w-44 overflow-y-auto border-l border-(--tact-line) pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="On this page" data-section-rail data-over-hero="true">
   <nav class="grid gap-0.5">
     {
-      links.map((link) => (
-        <>
-          <a
-            class="relative py-1.5 pl-0 text-[0.82rem] leading-snug text-zinc-500 no-underline transition before:absolute before:-left-4 before:top-1/2 before:h-0 before:w-0.5 before:-translate-y-1/2 before:bg-zinc-400 before:transition-all hover:text-zinc-900 hover:before:h-4 aria-[current=true]:text-zinc-950 aria-[current=true]:before:h-5 aria-[current=true]:before:bg-(--tact-link) dark:text-zinc-400 dark:hover:text-white dark:aria-[current=true]:text-white"
-            href={link.href}
-          >
-            {link.label}
-          </a>
-          {link.children?.map((child) => (
-            <a
-              class="relative py-1 pl-4 text-[0.75rem] leading-snug text-zinc-400 no-underline transition before:absolute before:-left-4 before:top-1/2 before:h-0 before:w-0.5 before:-translate-y-1/2 before:bg-zinc-400 before:transition-all hover:text-zinc-800 hover:before:h-3 aria-[current=true]:text-zinc-900 aria-[current=true]:before:h-4 aria-[current=true]:before:bg-(--tact-link) dark:text-zinc-500 dark:hover:text-zinc-200 dark:aria-[current=true]:text-white"
-              href={child.href}
-            >
-              {child.label}
-            </a>
-          ))}
-        </>
-      ))
+      links.map((link) => {
+        const groupId = link.children && `outline-${link.href.slice(1)}`;
+        return (
+          <div data-outline-group={groupId ? "" : undefined}>
+            <div class="flex items-center gap-0.5">
+              <a
+                class="relative py-1.5 pl-0 text-[0.82rem] leading-snug text-zinc-500 no-underline transition before:absolute before:-left-4 before:top-1/2 before:h-0 before:w-0.5 before:-translate-y-1/2 before:bg-zinc-400 before:transition-all hover:text-zinc-900 hover:before:h-4 aria-[current=true]:text-zinc-950 aria-[current=true]:before:h-5 aria-[current=true]:before:bg-(--tact-link) dark:text-zinc-400 dark:hover:text-white dark:aria-[current=true]:text-white"
+                href={link.href}
+              >
+                {link.label}
+              </a>
+              {groupId && (
+                <button
+                  class="outline-toggle grid size-6 shrink-0 cursor-pointer place-items-center rounded text-zinc-400 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-500 dark:hover:bg-white/10 dark:hover:text-white"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls={groupId}
+                  aria-label={`${link.label} subsections`}
+                  data-outline-toggle
+                >
+                  <Icon class="size-3.5" name="ri:arrow-right-s-line" />
+                </button>
+              )}
+            </div>
+            {groupId && (
+              <div class="outline-children" id={groupId} data-outline-children inert>
+                <div class="-ml-4 grid gap-0.5 overflow-hidden pl-4">
+                  {link.children?.map((child) => (
+                    <a
+                      class="relative py-1 pl-4 text-[0.75rem] leading-snug text-zinc-400 no-underline transition before:absolute before:-left-4 before:top-1/2 before:h-0 before:w-0.5 before:-translate-y-1/2 before:bg-zinc-400 before:transition-all hover:text-zinc-800 hover:before:h-3 aria-[current=true]:text-zinc-900 aria-[current=true]:before:h-4 aria-[current=true]:before:bg-(--tact-link) dark:text-zinc-500 dark:hover:text-zinc-200 dark:aria-[current=true]:text-white"
+                      href={child.href}
+                    >
+                      {child.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })
     }
   </nav>
 </aside>
@@ -134,10 +157,31 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
       .filter((target): target is HTMLElement => Boolean(target));
     let lockedCurrentId: string | null = null;
     let releaseLockTimer: number | undefined;
+    let currentId = "";
 
+    // Subsections stay hidden until their group is opened; one group is open at a time.
+    const groups = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-section-rail] [data-outline-group]"),
+    );
+    const isOpen = (group: HTMLElement) => group.dataset.open === "true";
+    const setOpenGroup = (open: HTMLElement | null) => {
+      groups.forEach((group) => {
+        const on = group === open;
+        group.dataset.open = String(on);
+        group.querySelector("[data-outline-toggle]")?.setAttribute("aria-expanded", String(on));
+        group.querySelector("[data-outline-children]")?.toggleAttribute("inert", !on);
+      });
+      setCurrent(currentId);
+    };
+
+    // A subsection inside a closed group is marked on its section's link.
     const setCurrent = (id: string) => {
+      currentId = id;
+      const own = railLinks.find((link) => link.hash === `#${id}`);
+      const group = own?.closest<HTMLElement>("[data-outline-group]");
+      const marked = group && !isOpen(group) ? group.querySelector("a") : own;
       railLinks.forEach((link) => {
-        if (link.hash === `#${id}`) {
+        if (link === marked) {
           link.setAttribute("aria-current", "true");
         } else {
           link.removeAttribute("aria-current");
@@ -219,6 +263,13 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
       });
     }
 
+    groups.forEach((group) => {
+      const toggle = group.querySelector<HTMLButtonElement>("[data-outline-toggle]");
+      if (!toggle || toggle.dataset.ready === "true") return;
+      toggle.dataset.ready = "true";
+      toggle.addEventListener("click", () => setOpenGroup(isOpen(group) ? null : group));
+    });
+
     railLinks.forEach((link) => {
       if (link.dataset.ready === "true") return;
       link.dataset.ready = "true";
@@ -231,6 +282,7 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
         lockedCurrentId = id;
         if (releaseLockTimer) window.clearTimeout(releaseLockTimer);
         setCurrent(id);
+        setOpenGroup(link.closest<HTMLElement>("[data-outline-group]"));
         history.pushState(null, "", `#${id}`);
         window.scrollTo({
           top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - getAnchorOffset()),
@@ -290,6 +342,35 @@ const logoSrc = typeof logo === "string" ? logo : logo.src;
   [data-section-rail][data-over-hero="true"] {
     opacity: 0;
     pointer-events: none;
+  }
+
+  .outline-children {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.25s ease,
+      opacity 0.2s ease;
+  }
+
+  [data-open="true"] > .outline-children {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .outline-toggle :global(svg) {
+    transition: transform 0.2s ease;
+  }
+
+  .outline-toggle[aria-expanded="true"] :global(svg) {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .outline-children,
+    .outline-toggle :global(svg) {
+      transition: none;
+    }
   }
 
   .tact-nav-logo {
